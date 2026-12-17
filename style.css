@@ -48,3 +48,8 @@ header nav{width:100%}
 .sign .done{text-align:center;background:#fff;border:1px solid #CFD5C8;border-radius:12px;padding:28px 18px}
 .sign .done .v{width:72px;height:72px;margin:0 auto;border-radius:50%;background:#2C6B3F;color:#fff;font-size:40px;line-height:72px}
 .sign .done a{font-weight:700;color:#9F5724}
+/* headings on one line */
+section h1,section h2:not(article h2){white-space:nowrap;font-size:clamp(17px,6vw,34px)!important}
+.sign .terms h3{white-space:normal}
+/* join section: everything centered */
+#join>div,#join div{align-items:center!important;justify-content:center!important;text-align:center}
