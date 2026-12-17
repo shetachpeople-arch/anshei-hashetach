@@ -18,3 +18,20 @@ section a[style*="flex-start"]{align-self:center!important}
 footer>div{text-align:center}
 .gal{align-self:stretch}
 form{align-self:stretch}
+/* logo and name on the right, menu centered under them */
+header>div{justify-content:flex-start!important}
+header nav{width:100%}
+/* keep the opening column exactly as wide as the screen */
+#top>div{flex-wrap:nowrap!important;align-items:center}
+#top>div>div{min-width:0;max-width:100%}
+#top h1,#top p{align-self:center;text-align:center}
+#top div>div{width:100%}
+#tripcal{background:#fff;border:1px solid #CFD5C8;border-radius:8px;padding:12px;text-align:center}
+#tripcal .bar{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+#tripcal button{font:inherit;cursor:pointer;border:0;border-radius:6px;background:#E4E8DE;color:#1B241E;min-height:40px;min-width:40px}
+#tripcal .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+#tripcal .days span{padding:8px 0;font-size:15px}
+#tripcal .days button{background:#9F5724;color:#fff;font-weight:700;min-width:0}
+#tripsheet{position:fixed;inset-inline:12px;bottom:12px;max-width:520px;margin:0 auto;z-index:20;background:#16241A;color:#F1F2EC;border-radius:12px;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center}
+#tripsheet button{font:inherit;font-weight:700;border:0;border-radius:6px;min-height:46px;padding:0 20px;margin:8px 4px 0;background:#E8B574;color:#16241A;cursor:pointer}
+#tripsheet,#tripcal{font-family:'Heebo',system-ui,sans-serif}
