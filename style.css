@@ -31,3 +31,17 @@ header nav{width:100%}
 #triplist .trip{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:14px;border:1px solid #CFD5C8;border-radius:8px;background:#fff;color:#1B241E;font:inherit;cursor:pointer;border-inline-start:6px solid #9F5724}
 #triplist .trip strong{font-size:19px}
 #tripsheet{font-family:'Heebo',system-ui,sans-serif}
+#triplist{max-height:340px;overflow-y:auto;border:1px solid #CFD5C8;border-radius:10px;padding:8px;background:#F1F2EC;justify-content:flex-start!important;overscroll-behavior:contain}
+#triplist .trip{flex:none}
+.sign{display:flex;flex-direction:column;gap:12px;align-self:stretch}
+.sign h2{margin:10px 0 0;font-size:22px}
+.sign label{display:block;font-weight:700}
+.sign input:not([type=checkbox]){box-sizing:border-box;width:100%;min-height:46px;padding:8px 12px;border:1px solid #A9B2A1;border-radius:6px;font:inherit;background:#fff;text-align:center}
+.sign .terms{max-height:420px;overflow-y:auto;background:#fff;border:2px solid #E8B574;border-radius:8px;padding:4px 16px;text-align:right}
+.sign .terms h3{margin:18px 0 6px;font-size:17px}
+.sign .terms p{margin:0 0 8px}
+.sign .check{display:flex;gap:10px;align-items:flex-start;text-align:right}
+.sign .check input{width:24px;height:24px;flex:none}
+.sign canvas{width:100%;height:auto;background:#fff;border:2px dashed #46524A;border-radius:8px;touch-action:none}
+.sign button{min-height:52px;border:0;border-radius:6px;background:#9F5724;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.sign button.ghost{min-height:40px;background:#E4E8DE;color:#1B241E}
