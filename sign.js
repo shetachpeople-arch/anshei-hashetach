@@ -1,6 +1,6 @@
 (function(){
 // כתובת ה-Web App של Google Apps Script, ששולח את הטופס החתום למייל הקבוצה
-var SIGN_URL='';
+var SIGN_URL='https://script.google.com/macros/s/AKfycbyj3uN_e_9SybQouC_2AYeguDRr9NVEn74Vs62KUQmI4tdClYVSWrXX_KZT9Ae9XvjzOQ/exec';
 var form=document.getElementById('rf'), pad=document.getElementById('pad'), msg=document.getElementById('msg');
 var ctx=pad.getContext('2d'), drawing=false, signed=false;
 var val=function(i){return document.getElementById(i).value.trim()};
