@@ -21,7 +21,7 @@ form.addEventListener('submit',function(e){
     msg.textContent='נפתחה אפליקציית המייל. כדי להשלים את ההרשמה לחצו שם על "שליחה".';return}
   var b=document.getElementById('send'); b.disabled=true; msg.textContent='שולח...';
   fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){
-    if(!j.ok) throw 0; msg.textContent='ההרשמה והחתימה נקלטו. מנהלי הקבוצה יאשרו את מקומכם.';
+    if(!j.ok) throw 0; form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>ההרשמה נקלטה!</h2><p>החתימה התקבלה. מנהלי הקבוצה יאשרו את מקומכם.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
   }).catch(function(){b.disabled=false;msg.textContent='השליחה נכשלה. נסו שוב או פנו למנהלי הקבוצה.'});
 });
 })();
