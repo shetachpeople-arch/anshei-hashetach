@@ -1,0 +1,20 @@
+/* center the site */
+header>div{justify-content:center!important;text-align:center}
+header nav{justify-content:center}
+header input{text-align:center}
+section{text-align:center}
+section div{align-items:center;justify-content:center!important}
+section nav{justify-content:center}
+article h2,article p{text-align:center}
+/* long lists and answers stay right-aligned so they are easy to read */
+section ul,details p{text-align:right}
+#top h1{white-space:nowrap;font-size:clamp(19px,6.3vw,34px)!important}
+#top>div{flex-direction:column}
+#top>div>div{flex:0 1 auto!important;width:100%}
+#top>div>div:last-child{max-width:280px}
+section nav[aria-label]{align-self:stretch}
+article div{align-items:stretch!important}
+section a[style*="flex-start"]{align-self:center!important}
+footer>div{text-align:center}
+.gal{align-self:stretch}
+form{align-self:stretch}
