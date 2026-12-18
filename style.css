@@ -115,3 +115,17 @@ p.note{margin:0;align-self:stretch;font-size:14px;line-height:1.5;color:#46524A;
 .route>div>div{font-size:18px!important;line-height:1.3}
 .route>a{flex:none;white-space:nowrap;padding:0 16px!important;min-height:44px!important}
 section div:has(>.route){align-self:stretch}
+/* about page */
+.aboutlead{margin:0;font-size:20px;font-weight:700;color:#9F5724}
+.abouttext{margin:0;font-size:17px;line-height:1.65;max-width:36em}
+.abouth2{margin:18px 0 4px;font-family:'Secular One','Heebo',sans-serif;font-weight:400;font-size:24px}
+.vals{display:grid;align-items:stretch!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-self:stretch}
+.val{background:#fff;border:1px solid #CFD5C8;border-radius:8px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.val span{color:#9F5724;display:flex}
+.val strong{font-size:17px}
+.val p{margin:0;font-size:14px;line-height:1.5;color:#46524A}
+.aboutend{margin:10px 0 0;font-size:17px;line-height:1.6}
+.aboutcta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.aboutcta a{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:6px;font-weight:700;text-decoration:none}
+.cta1{background:#9F5724;color:#fff}
+.cta2{border:1px solid #9F5724;color:#9F5724;background:#fff}
