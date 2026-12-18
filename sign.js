@@ -1,6 +1,7 @@
 (function(){
-// כתובת ה-Web App של Google Apps Script, ששולח את הטופס החתום למייל הקבוצה
-var SIGN_URL=''; // לחיבור מחדש: https://script.google.com/macros/s/AKfycbyj3uN_e_9SybQouC_2AYeguDRr9NVEn74Vs62KUQmI4tdClYVSWrXX_KZT9Ae9XvjzOQ/exec
+// כתובת ה-Web App של Google Apps Script שמקבל את ה-PDF החתום ושולח אותו למייל הקבוצה
+var SIGN_URL='https://script.google.com/macros/s/AKfycbyj3uN_e_9SybQouC_2AYeguDRr9NVEn74Vs62KUQmI4tdClYVSWrXX_KZT9Ae9XvjzOQ/exec';
+var MAIL='shetachpeople@gmail.com', WA='https://wa.me/972555707434';
 var form=document.getElementById('rf'), pad=document.getElementById('pad'), msg=document.getElementById('msg');
 var ctx=pad.getContext('2d'), drawing=false, signed=false;
 var val=function(i){return document.getElementById(i).value.trim()};
@@ -12,16 +13,82 @@ pad.addEventListener('pointerdown',function(e){drawing=true;pad.setPointerCaptur
 pad.addEventListener('pointermove',function(e){if(!drawing)return;var p=pos(e);ctx.lineTo(p[0],p[1]);ctx.lineWidth=3;ctx.lineCap='round';ctx.strokeStyle='#111';ctx.stroke();signed=true});
 ['pointerup','pointercancel'].forEach(function(n){pad.addEventListener(n,function(){drawing=false})});
 document.getElementById('clear').onclick=white;
+
+/* ---------- בניית ה-PDF בדפדפן: דפי A4 מצוירים על canvas ונארזים בקובץ PDF ---------- */
+var PW=1240, PH=1754, M=100, FONT="'Heebo','Arial Hebrew',Arial,sans-serif";
+function termsBlocks(){
+  var out=[]; document.querySelectorAll('.terms>*').forEach(function(n){
+    if(n.tagName==='H3') out.push({t:'h',x:n.textContent});
+    else if(n.tagName==='P') out.push({t:'p',x:n.textContent});
+    else if(n.tagName==='UL') n.querySelectorAll('li').forEach(function(li){out.push({t:'li',x:'• '+li.textContent})});
+  }); return out;
+}
+function buildPages(d){
+  var pages=[], c, g, y;
+  function newPage(){c=document.createElement('canvas'); c.width=PW; c.height=PH; g=c.getContext('2d');
+    g.fillStyle='#fff'; g.fillRect(0,0,PW,PH); g.fillStyle='#111'; g.direction='rtl'; g.textAlign='right'; y=M; pages.push(c)}
+  function lines(text,w){var words=text.split(' '),cur='',res=[];
+    words.forEach(function(wd){var t=cur?cur+' '+wd:wd; if(g.measureText(t).width>w&&cur){res.push(cur);cur=wd}else cur=t});
+    if(cur) res.push(cur); return res}
+  function para(text,size,bold,gap,indent){
+    g.font=(bold?'700 ':'400 ')+size+'px '+FONT; var lh=Math.round(size*1.5);
+    lines(text,PW-2*M-(indent||0)).forEach(function(l){
+      if(y+lh>PH-M){newPage(); g.font=(bold?'700 ':'400 ')+size+'px '+FONT}
+      g.fillText(l,PW-M-(indent||0),y+size); y+=lh});
+    y+=gap}
+  function need(h){if(y+h>PH-M) newPage()}
+  newPage();
+  para('תקנון קבוצת "אנשי השטח" - אישור וחתימה',44,true,24);
+  termsBlocks().forEach(function(b){
+    if(b.t==='h') {need(90); para(b.x,28,true,6)} else para(b.x,24,false,b.t==='li'?2:10,b.t==='li'?30:0)});
+  need(560);
+  y+=10; para('פרטי המשתתף/ת',30,true,8);
+  [['טיול',d.trip],['שם מלא',d.name],['תעודת זהות',d.id],['טלפון',d.phone],['סוג כלי',d.vehicle],['מספר רישוי',d.plate],['תאריך החתימה',d.date]].forEach(function(r){para(r[0]+': '+r[1],26,false,2)});
+  y+=14; para('המשתתף/ת סימן/ה שקרא/ה את התקנון וההצהרה ומסכים/ה לכל תנאיהם.',24,false,10);
+  para('חתימה:',28,true,6);
+  g.drawImage(pad,PW-M-420,y,420,Math.round(420*pad.height/pad.width)); g.strokeStyle='#999'; g.strokeRect(PW-M-420,y,420,Math.round(420*pad.height/pad.width));
+  pages.forEach(function(p,i){var h=p.getContext('2d'); h.direction='rtl'; h.textAlign='center'; h.fillStyle='#666'; h.font='20px '+FONT; h.fillText('עמוד '+(i+1)+' מתוך '+pages.length,PW/2,PH-50)});
+  return pages;
+}
+function jpegBytes(c){var b=atob(c.toDataURL('image/jpeg',0.82).split(',')[1]),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function makePdf(pages){
+  var enc=new TextEncoder(), parts=[], off=0, xref=[];
+  function add(x){var u=typeof x==='string'?enc.encode(x):x; parts.push(u); off+=u.length}
+  function obj(n,body,stream){xref[n]=off; add(n+' 0 obj\n'+body+(stream?'\nstream\n':'\nendobj\n')); if(stream){add(stream); add('\nendstream\nendobj\n')}}
+  var n=pages.length, kids=[]; for(var i=0;i<n;i++) kids.push((4+i*3)+' 0 R');
+  add('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>'); obj(2,'<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>');
+  pages.forEach(function(c,i){var p=4+i*3, jb=jpegBytes(c), cs='q 595 0 0 842 0 0 cm /Im0 Do Q';
+    obj(p,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 '+(p+1)+' 0 R >> >> /Contents '+(p+2)+' 0 R >>');
+    obj(p+1,'<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jb.length+' >>',jb);
+    obj(p+2,'<< /Length '+cs.length+' >>',enc.encode(cs))});
+  var total=3+n*3, x=off; add('xref\n0 '+(total+1)+'\n0000000000 65535 f \n');
+  for(var k=1;k<=total;k++) add(('0000000000'+xref[k]).slice(-10)+' 00000 n \n');
+  add('trailer\n<< /Size '+(total+1)+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF');
+  var all=new Uint8Array(off),pos=0; parts.forEach(function(u){all.set(u,pos);pos+=u.length}); return all;
+}
+function b64(u){var s='',ch=0x8000;for(var i=0;i<u.length;i+=ch)s+=String.fromCharCode.apply(null,u.subarray(i,i+ch));return btoa(s)}
+
+function mailFallback(d){
+  location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('הרשמה ואישור תקנון - '+d.trip+' - '+d.name)+'&body='+encodeURIComponent('טיול: '+d.trip+'\nשם מלא: '+d.name+'\nתעודת זהות: '+d.id+'\nטלפון: '+d.phone+'\nסוג כלי: '+d.vehicle+'\nמספר רישוי: '+d.plate+'\nתאריך: '+d.date+'\n\nקראתי את תקנון קבוצת אנשי השטח ואת הצהרת המשתתף ואני מסכים/ה לכל תנאיהם.');
+}
+function fail(d,why){
+  var b=document.getElementById('send'); b.disabled=false;
+  msg.innerHTML='ההרשמה נכשלה'+(why?' ('+why+')':'')+'. אנא פנו למנהל הקבוצה: <a href="'+WA+'">וואטסאפ</a> או <a href="mailto:'+MAIL+'">מייל</a>.<br><button type="button" id="mailbtn" class="ghost">שליחת הפרטים במייל במקום</button>';
+  document.getElementById('mailbtn').onclick=function(){mailFallback(d)};
+}
 form.addEventListener('submit',function(e){
   e.preventDefault();
   if(!signed){msg.textContent='חסרה חתימה';return}
-  var d={trip:val('d'),name:val('n'),id:val('z'),phone:val('t'),vehicle:val('v'),plate:val('p'),date:today,signature:pad.toDataURL('image/png')};
-  if(!SIGN_URL){
-    location.href='mailto:shetachpeople@gmail.com?subject='+encodeURIComponent('הרשמה ואישור תקנון - '+d.trip+' - '+d.name)+'&body='+encodeURIComponent('טיול: '+d.trip+'\nשם מלא: '+d.name+'\nתעודת זהות: '+d.id+'\nטלפון: '+d.phone+'\nסוג כלי: '+d.vehicle+'\nמספר רישוי: '+d.plate+'\nתאריך: '+d.date+'\n\nקראתי את תקנון קבוצת אנשי השטח ואת הצהרת המשתתף ואני מסכים/ה לכל תנאיהם.');
-    msg.textContent='נפתחה אפליקציית המייל. כדי להשלים את ההרשמה לחצו שם על "שליחה".';return}
-  var b=document.getElementById('send'); b.disabled=true; msg.textContent='שולח...';
-  fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){
-    if(!j.ok) throw 0; form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>ההרשמה נקלטה!</h2><p>החתימה התקבלה. מנהלי הקבוצה יאשרו את מקומכם.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
-  }).catch(function(){b.disabled=false;msg.innerHTML='ההרשמה נכשלה. אנא פנו למנהל הקבוצה: <a href="https://wa.me/972555707434">וואטסאפ</a> או <a href="mailto:shetachpeople@gmail.com">מייל</a>.'});
+  var d={trip:val('d'),name:val('n'),id:val('z'),phone:val('t'),vehicle:val('v'),plate:val('p'),date:today};
+  var b=document.getElementById('send'); b.disabled=true; msg.textContent='מכין את המסמך החתום...';
+  (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('400 24px Heebo'),document.fonts.load('700 24px Heebo')]).catch(function(){}):Promise.resolve()).then(function(){
+    d.pdf=b64(makePdf(buildPages(d)));
+    msg.textContent='שולח...';
+    return fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)});
+  }).then(function(r){return r.json()}).then(function(j){
+    if(!j.ok) throw new Error(j.error||'server');
+    form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>ההרשמה נקלטה!</h2><p>החתימה התקבלה, ועותק חתום נשלח למנהלי הקבוצה. הם יאשרו את מקומכם.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
+  }).catch(function(err){ fail(d,String(err&&err.message||err).slice(0,60)) });
 });
 })();
