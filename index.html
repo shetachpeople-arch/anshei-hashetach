@@ -16,7 +16,7 @@ a:focus-visible{outline:3px solid #2C6BED;outline-offset:3px}
 img{max-width:100%}
 </style>
 <link rel="stylesheet" href="style.css">
-</head>
+<link rel="manifest" href="manifest.json">\n<link rel="apple-touch-icon" href="images/apple-touch-icon.png">\n<link rel="icon" href="images/icon-192.png">\n<meta name="theme-color" content="#16241A">\n</head>
 <body>
 
 <div style="direction: rtl; font-family: 'Heebo', system-ui, sans-serif; color: #1B241E; background: #F1F2EC; line-height: 1.6">
@@ -50,6 +50,9 @@ img{max-width:100%}
 </div>
 </section>
 
+<section id="next" style="background: #E4E8DE"><div style="max-width: 760px; margin: 0 auto; padding: 32px 16px; display: flex; flex-direction: column; gap: 12px">
+<div id="triplist" data-cal="43b6922b3142289d04784d35bae7a6c19e2e2d8642f1fad292868012fda7ccca@group.calendar.google.com"><p style="margin: 0">טוען את הטיול הבא...</p></div>
+</div></section>
 <!-- Table of contents -->
 <section id="contents" style="background: #FFFFFF">
 <div style="max-width: 1120px; margin: 0 auto; padding: 56px 24px; display: flex; flex-direction: column; gap: 24px">
@@ -58,11 +61,6 @@ img{max-width:100%}
 </div>
 </section>
 
-<section id="next" style="background: #E4E8DE"><div style="max-width: 760px; margin: 0 auto; padding: 40px 16px; display: flex; flex-direction: column; gap: 14px">
-<h2 style="margin: 0; font-family: 'Secular One', 'Heebo', sans-serif; font-weight: 400; line-height: 1.25; font-size: 28px">הטיולים הקרובים</h2>
-<p style="margin: 0">לחצו על טיול כדי להצטרף</p>
-<div id="triplist" data-cal="43b6922b3142289d04784d35bae7a6c19e2e2d8642f1fad292868012fda7ccca@group.calendar.google.com" style="display: flex; flex-direction: column; gap: 10px; align-self: stretch">טוען טיולים...</div>
-</div></section>
 <section style="background: #16241A; color: #F1F2EC"><style>.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.gal img{width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}.gal img:first-child,.gal img:last-child{grid-column:span 2;aspect-ratio:2/1}@media(min-width:760px){.gal{grid-template-columns:repeat(4,1fr)}}</style><div style="max-width: 1120px; margin: 0 auto; padding: 40px 12px"><h2 style="margin: 0 0 16px; font-family: 'Secular One', 'Heebo', sans-serif; font-weight: 400; font-size: 28px; text-align: center">מהשטח שלנו</h2><div class="gal"><img loading="lazy" src="images/photos/group.jpg" alt="קבוצת רכבי שטח מול הגבעות"><img loading="lazy" src="images/photos/trail.jpg" alt="רכבי שטח בשביל עפר, מבט מלמעלה"><img loading="lazy" src="images/photos/pair.jpg" alt="שני רכבי שטח בשטח פתוח"><img loading="lazy" src="images/photos/slope.jpg" alt="רכב שטח יורד בשביל מול גבעה"><img loading="lazy" src="images/photos/climb.jpg" alt="רכבי שטח ליד העליות"><img loading="lazy" src="images/photos/dust.jpg" alt="רכב שטח מטפס בעלייה ומעלה אבק"><img loading="lazy" src="images/photos/valley.jpg" alt="רכב שטח מול עמק וגבעות"><img loading="lazy" src="images/photos/vineyard.jpg" alt="שיירה בין כרמים"><img loading="lazy" src="images/photos/vineyard2.jpg" alt="נסיעה בשביל בין כרמים"><img loading="lazy" src="images/photos/olives.jpg" alt="שביל עפר בין עצי זית, מתוך הרכב"></div></div></section>
 <!-- Join -->
 <section id="join" style="background: #20352A; color: #F1F2EC">
@@ -90,5 +88,6 @@ img{max-width:100%}
 <script src="search.js"></script>
 <script src="trips.js"></script>
 <script src="calendar.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

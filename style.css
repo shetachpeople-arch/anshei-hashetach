@@ -53,3 +53,10 @@ section h1,section h2:not(article h2){white-space:nowrap;font-size:clamp(17px,6v
 .sign .terms h3{white-space:normal}
 /* join section: everything centered */
 #join>div,#join div{align-items:center!important;justify-content:center!important;text-align:center}
+.wafloat{position:fixed;bottom:16px;left:16px;z-index:15;width:58px;height:58px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.installbtn{display:block;margin:12px auto 0;min-height:44px;padding:0 20px;border:1px solid rgba(241,242,236,.5);border-radius:6px;background:transparent;color:#F1F2EC;font:inherit;cursor:pointer}
+#nexttrip{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:1px solid #CFD5C8;border-inline-start:6px solid #9F5724;border-radius:10px;padding:18px 14px;align-self:stretch}
+#nexttrip .lbl{font-size:14px;font-weight:700;color:#9F5724}
+#nexttrip strong{font-size:22px}
+#nexttrip .join{margin-top:8px;min-height:52px;padding:0 28px;border:0;border-radius:6px;background:#9F5724;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+#triplist{max-height:none!important;overflow:visible!important;border:0!important;padding:0!important;background:none!important}

@@ -1,6 +1,6 @@
 (function(){
 // כתובת ה-Web App של Google Apps Script, ששולח את הטופס החתום למייל הקבוצה
-var SIGN_URL='https://script.google.com/macros/s/AKfycbyj3uN_e_9SybQouC_2AYeguDRr9NVEn74Vs62KUQmI4tdClYVSWrXX_KZT9Ae9XvjzOQ/exec';
+var SIGN_URL=''; // לחיבור מחדש: https://script.google.com/macros/s/AKfycbyj3uN_e_9SybQouC_2AYeguDRr9NVEn74Vs62KUQmI4tdClYVSWrXX_KZT9Ae9XvjzOQ/exec
 var form=document.getElementById('rf'), pad=document.getElementById('pad'), msg=document.getElementById('msg');
 var ctx=pad.getContext('2d'), drawing=false, signed=false;
 var val=function(i){return document.getElementById(i).value.trim()};
@@ -22,6 +22,6 @@ form.addEventListener('submit',function(e){
   var b=document.getElementById('send'); b.disabled=true; msg.textContent='שולח...';
   fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){
     if(!j.ok) throw 0; form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>ההרשמה נקלטה!</h2><p>החתימה התקבלה. מנהלי הקבוצה יאשרו את מקומכם.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
-  }).catch(function(){b.disabled=false;msg.textContent='השליחה נכשלה. נסו שוב או פנו למנהלי הקבוצה.'});
+  }).catch(function(){b.disabled=false;msg.innerHTML='ההרשמה נכשלה. אנא פנו למנהל הקבוצה: <a href="https://wa.me/972555707434">וואטסאפ</a> או <a href="mailto:shetachpeople@gmail.com">מייל</a>.'});
 });
 })();

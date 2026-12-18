@@ -24,12 +24,14 @@ function draw(trips){
   var today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'});
   trips=trips.filter(function(t){return (t.end||t.date)>=today}).sort(function(a,b){return a.date<b.date?-1:1});
   box.textContent='';
-  if(!trips.length){box.appendChild(el('p','אין כרגע טיולים קרובים ביומן.'));return}
-  trips.forEach(function(t){
-    var b=el('button'); b.type='button'; b.className='trip';
-    b.appendChild(el('strong',t.name)); b.appendChild(el('span',range(t)+(t.place?' · '+t.place:'')));
-    b.onclick=function(){open(t)}; box.appendChild(b);
-  });
+  if(!trips.length){box.appendChild(el('p','עדיין לא נקבע טיול הבא. עקבו אחרינו בוואטסאפ לעדכונים.'));return}
+  var t=trips[0], card=el('div'); card.id='nexttrip';
+  card.appendChild(el('span','הטיול הבא')).className='lbl';
+  card.appendChild(el('strong',t.name));
+  card.appendChild(el('span',range(t)+(t.place?' · '+t.place:'')));
+  var go=el('a','הרשמה לטיול'); go.className='join';
+  go.href='register.html?trip='+encodeURIComponent(t.name+' - '+short(t.date)+(t.end&&t.end!==t.date?' עד '+short(t.end):''));
+  card.appendChild(go); box.appendChild(card);
 }
 function fail(){ if(TRIPS.length) return draw(TRIPS); box.textContent='לא הצלחנו לטעון את הטיולים כרגע. נסו לרענן את הדף.' }
 if(!CALENDAR_KEY) return fail();
