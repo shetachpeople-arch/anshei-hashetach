@@ -43,6 +43,24 @@ function weather(t,today,out){
     out.textContent='תחזית ליום הטיול: '+txt;
   }).catch(function(){});
 }
+// תחילת היום בשעון ישראל, בלי תלות באזור הזמן של המכשיר
+function ilStart(k){
+  var g=Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10),0,0,0)-2*36e5;
+  var h=+new Date(g).toLocaleString('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',hour12:false});
+  return h===1?g-36e5:g; // 01:00 בישראל = שעון קיץ
+}
+function clock(t){
+  var target=t.ts||ilStart(t.date), box=el('div'); box.className='clock'; box.setAttribute('role','timer'); box.setAttribute('aria-label','ספירה לאחור לטיול');
+  var parts=[['ימים'],['שעות'],['דקות'],['שניות']], nums=[];
+  parts.forEach(function(p){var c=el('div'),n=el('b','0'),l=el('small',p[0]);c.appendChild(n);c.appendChild(l);box.appendChild(c);nums.push(n)});
+  function tick(){
+    var ms=target-Date.now();
+    if(ms<=0){box.textContent='';var n=el('strong','הטיול יצא לדרך!');n.className='go';box.appendChild(n);clearInterval(iv);return}
+    var s=Math.floor(ms/1000), v=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
+    v.forEach(function(x,i){nums[i].textContent=i?String(x).padStart(2,'0'):x});
+  }
+  var iv=setInterval(tick,1000); tick(); return box;
+}
 function draw(trips){
   var today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'});
   trips=trips.filter(function(t){return (t.end||t.date)>=today}).sort(function(a,b){return a.date<b.date?-1:1});
@@ -52,7 +70,7 @@ function draw(trips){
   card.appendChild(el('span','הטיול הבא')).className='lbl';
   card.appendChild(el('strong',t.name));
   card.appendChild(el('span',range(t)+(t.place?' · '+t.place:'')));
-  var cd=el('span',countdown(t,today)); cd.className='cd'; card.appendChild(cd);
+  card.appendChild(clock(t));
   var wx=el('span'); wx.className='wx'; card.appendChild(wx); weather(t,today,wx);
   var go=el('a','הרשמה לטיול'); go.className='join';
   go.href='register.html?trip='+encodeURIComponent(t.name+' - '+short(t.date)+(t.end&&t.end!==t.date?' עד '+short(t.end):''));
@@ -68,6 +86,6 @@ fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(CAL
     // באירוע של יום שלם תאריך הסיום ביומן הוא היום שאחרי
     if(e.end&&e.end.date){var d=new Date(e.end.date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()-1); end=d.toISOString().slice(0,10)}
     else if(e.end&&e.end.dateTime) end=day(new Date(e.end.dateTime).getTime()-1);
-    return {end:end,date:s,name:e.summary||'טיול',place:e.location||''}}));
+    return {ts:e.start.dateTime?new Date(e.start.dateTime).getTime():0,end:end,date:s,name:e.summary||'טיול',place:e.location||''}}));
 }).catch(fail);
 })();

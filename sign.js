@@ -70,11 +70,24 @@ function makePdf(pages){
 function b64(u){var s='',ch=0x8000;for(var i=0;i<u.length;i+=ch)s+=String.fromCharCode.apply(null,u.subarray(i,i+ch));return btoa(s)}
 
 function mailFallback(d){
-  location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('הרשמה ואישור תקנון - '+d.trip+' - '+d.name)+'&body='+encodeURIComponent('טיול: '+d.trip+'\nשם מלא: '+d.name+'\nתעודת זהות: '+d.id+'\nטלפון: '+d.phone+'\nסוג כלי: '+d.vehicle+'\nמספר רישוי: '+d.plate+'\nתאריך: '+d.date+'\n\nקראתי את תקנון קבוצת אנשי השטח ואת הצהרת המשתתף ואני מסכים/ה לכל תנאיהם.');
+  location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('הרשמה ואישור תקנון - '+d.trip+' - '+d.name)+'&body='+encodeURIComponent('טיול: '+d.trip+'\nשם מלא: '+d.name+'\nתעודת זהות: '+d.id+'\nטלפון: '+d.phone+'\nסוג כלי: '+d.vehicle+'\nמספר רישוי: '+d.plate+'\nתאריך: '+d.date+'\n\nמצורף המסמך החתום (PDF).\n\nקראתי את תקנון קבוצת אנשי השטח ואת הצהרת המשתתף ואני מסכים/ה לכל תנאיהם.');
 }
+var pdfBytes=null;
+function fname(d){return 'אישור-תקנון-'+d.name.replace(/[^\u0590-\u05FFA-Za-z0-9 ]/g,'').trim().replace(/ +/g,'-')+'.pdf'}
+function savePdf(d){
+  var blob=new Blob([pdfBytes],{type:'application/pdf'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=fname(d); document.body.appendChild(a); a.click(); a.remove();
+}
+function sharePdf(d){
+  var f=new File([pdfBytes],fname(d),{type:'application/pdf'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})) return navigator.share({files:[f],title:'אישור תקנון - '+d.name,text:'אישור תקנון והרשמה לטיול: '+d.trip+'\nנא לשלוח ל-'+MAIL});
+  return Promise.reject(new Error('noshare'));
+}
+// כשהשליחה האוטומטית לא עובדת: שומרים את ה-PDF החתום אצל המשתתף ופותחים לו מייל מוכן אליכם, רק צריך לצרף את הקובץ
 function fail(d,why){
   var b=document.getElementById('send'); b.disabled=false;
-  msg.innerHTML='ההרשמה נכשלה'+(why?' ('+why+')':'')+'. אנא פנו למנהל הקבוצה: <a href="'+WA+'">וואטסאפ</a> או <a href="mailto:'+MAIL+'">מייל</a>.<br><button type="button" id="mailbtn" class="ghost">שליחת הפרטים במייל במקום</button>';
+  msg.innerHTML='השליחה האוטומטית לא זמינה כרגע'+(why?' ('+why+')':'')+'. כדי להשלים את ההרשמה:<br><button type="button" id="sharebtn" class="ghost">1. שמירה/שיתוף של המסמך החתום (PDF)</button><br><button type="button" id="mailbtn" class="ghost">2. פתיחת מייל לאישור (לצרף את הקובץ)</button><br>או פנו למנהל הקבוצה: <a href="'+WA+'">וואטסאפ</a>';
+  document.getElementById('sharebtn').onclick=function(){sharePdf(d).catch(function(){savePdf(d)})};
   document.getElementById('mailbtn').onclick=function(){mailFallback(d)};
 }
 form.addEventListener('submit',function(e){
@@ -83,7 +96,7 @@ form.addEventListener('submit',function(e){
   var d={trip:val('d'),name:val('n'),id:val('z'),phone:val('t'),vehicle:val('v'),plate:val('p'),date:today};
   var b=document.getElementById('send'); b.disabled=true; msg.textContent='מכין את המסמך החתום...';
   (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('400 24px Heebo'),document.fonts.load('700 24px Heebo')]).catch(function(){}):Promise.resolve()).then(function(){
-    d.pdf=b64(makePdf(buildPages(d)));
+    pdfBytes=makePdf(buildPages(d)); d.pdf=b64(pdfBytes);
     msg.textContent='שולח...';
     return fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)});
   }).then(function(r){return r.json()}).then(function(j){
