@@ -60,7 +60,7 @@ function draw(trips){
 }
 function fail(){ if(TRIPS.length) return draw(TRIPS); box.textContent='לא הצלחנו לטעון את הטיולים כרגע. נסו לרענן את הדף.' }
 if(!CALENDAR_KEY) return fail();
-fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(CAL)+'/events?singleEvents=true&orderBy=startTime&maxResults=20&timeMin='+new Date().toISOString()+'&key='+CALENDAR_KEY)
+fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(CAL)+'/events?singleEvents=true&orderBy=startTime&maxResults=20&timeMin='+new Date().toISOString()+'&key='+CALENDAR_KEY+'&_='+Date.now(),{cache:'no-store'})
 .then(function(r){if(!r.ok) throw 0; return r.json()}).then(function(j){
   draw((j.items||[]).filter(function(e){return e.start}).map(function(e){
     function day(x){return new Date(x).toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})}
