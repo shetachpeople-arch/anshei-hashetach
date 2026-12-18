@@ -66,3 +66,47 @@ section h1,section h2:not(article h2){white-space:nowrap;font-size:clamp(17px,6v
 #nexttrip .wx:empty{display:none}
 .sharebtn{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;min-height:44px;padding:0 20px;border:0;border-radius:6px;background:#25D366;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;width:max-content}
 .routecard .meta{color:#46524A;font-size:15px}
+/* ===== tidy v2: lighter, less crowded ===== */
+header>div{padding:8px 16px!important;gap:2px 8px!important}
+header>div>a:first-child span{font-size:21px!important}
+header>div>a:first-child div{width:42px!important;height:42px!important}
+.searchtg{margin-inline-start:auto;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#F1F2EC;cursor:pointer}
+header nav{flex-wrap:nowrap!important;justify-content:space-between!important;gap:0!important;font-size:15px}
+header nav a{padding:0 6px!important;min-height:40px!important;white-space:nowrap;opacity:.92}
+header nav a svg{width:18px;height:18px}
+header>div+div{padding:0 16px 10px!important}
+@media(min-width:760px){header nav{justify-content:center!important;gap:12px!important}}
+/* hero: smaller logo, less padding */
+#top>div{padding:20px 16px 28px!important;gap:16px!important}
+#top>div>div:last-child{max-width:150px!important}
+#top>div>div:last-child>div{box-shadow:0 10px 30px rgba(0,0,0,.4)!important}
+#top p{font-size:16px!important}
+/* inner pages: shorter banner, calmer spacing */
+header+img{height:clamp(110px,26vw,280px)!important}
+@media(max-width:700px){
+  section>div{padding-top:32px!important;padding-bottom:32px!important;padding-inline:16px!important}
+  section>div{gap:18px!important}
+}
+section h1{font-size:clamp(26px,7vw,40px)!important}
+/* category tiles as tidy rows */
+a[style*="flex: 1 1 240px"]{display:grid!important;grid-template-columns:36px 1fr 14px;grid-template-areas:"i t c" "i s c";align-items:center;column-gap:14px;row-gap:2px!important;padding:14px 16px!important;text-align:right;flex:1 1 300px!important}
+a[style*="flex: 1 1 240px"]>span:nth-child(1){grid-area:i}
+a[style*="flex: 1 1 240px"]>span:nth-child(1) svg{width:30px;height:30px}
+a[style*="flex: 1 1 240px"]>span:nth-child(2){grid-area:t;font-size:19px!important}
+a[style*="flex: 1 1 240px"]>span:nth-child(3){grid-area:s;font-size:14px}
+a[style*="flex: 1 1 240px"]::after{content:"‹";grid-area:c;color:#9F5724;font-size:24px;line-height:1}
+section div:has(>a[style*="flex: 1 1 240px"]){gap:10px!important;align-self:stretch}
+/* product cards: less tall pictures */
+article>div:first-child{aspect-ratio:4/3!important}
+/* gallery as a swipe strip */
+.gal{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px!important;padding-bottom:4px;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 78%!important;width:78%!important;height:auto!important;max-width:440px;aspect-ratio:4/3!important;scroll-snap-align:center;grid-column:auto!important}
+.galhint{margin:8px 0 0;font-size:14px;color:inherit;opacity:.7}
+/* disclaimer folded */
+details.note{border:1px solid #E8B574;border-radius:8px;background:#fff;padding:12px 16px;text-align:right;align-self:stretch}
+details.note summary{cursor:pointer;font-weight:700;font-size:15px;color:#46524A;list-style-position:inside}
+details.note p{font-size:14px;margin:8px 0 0!important}
+/* smaller floating button */
+.wafloat{width:52px!important;height:52px!important;bottom:14px!important;left:14px!important}
+.wafloat svg{width:27px;height:27px}

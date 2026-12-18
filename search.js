@@ -6,6 +6,11 @@ box.style.cssText='max-width:1120px;margin:0 auto;padding:0 24px 12px';
 box.innerHTML='<input type="search" aria-label="חיפוש באתר" placeholder="🔍 חיפוש באתר..." style="box-sizing:border-box;width:100%;min-height:44px;padding:0 14px;border-radius:6px;border:0;background:#F1F2EC;color:#1B241E;font:inherit;font-size:16px"><div role="region" aria-live="polite"></div>';
 header.appendChild(box);
 var input=box.querySelector('input'), out=box.lastChild;
+box.hidden=true;
+var tg=document.createElement('button'); tg.type='button'; tg.className='searchtg'; tg.setAttribute('aria-label','חיפוש באתר'); tg.setAttribute('aria-expanded','false');
+tg.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+var row=header.firstElementChild, logo=row&&row.querySelector('a'); if(logo) logo.insertAdjacentElement('afterend',tg);
+tg.onclick=function(){box.hidden=!box.hidden; tg.setAttribute('aria-expanded',String(!box.hidden)); if(!box.hidden) input.focus()};
 function norm(s){return s.toLowerCase().replace(/["'׳״-]/g,'').replace(/וו/g,'ו').replace(/יי/g,'י')}
 input.addEventListener('input',function(){
   out.textContent='';
