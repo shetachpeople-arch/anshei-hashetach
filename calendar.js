@@ -28,20 +28,38 @@ function countdown(t,today){
   return 'הטיול מתקיים היום!';
 }
 var WX={0:'שמיים בהירים',1:'בהיר ברובו',2:'מעונן חלקית',3:'מעונן',45:'ערפל',48:'ערפל',51:'טפטוף',53:'טפטוף',55:'טפטוף',61:'גשם קל',63:'גשם',65:'גשם חזק',80:'ממטרים',81:'ממטרים',82:'ממטרים חזקים',95:'סופת רעמים',96:'סופת רעמים',99:'סופת רעמים'};
-// תחזית לפי המיקום ביומן. אם אין מיקום או שהתחזית לא זמינה, פשוט לא מציגים
+// תחזית לפי המיקום שכתוב באירוע (או שם יישוב מהכותרת). בלי מיקום שנמצא, לא מוצגת תחזית
+function geo(q){
+  return fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&country_code=IL&name='+encodeURIComponent(q))
+  .then(function(r){return r.json()}).then(function(g){
+    var p=g.results&&g.results[0]; if(p) return {lat:p.latitude,lon:p.longitude};
+    return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=il&accept-language=he&q='+encodeURIComponent(q))
+    .then(function(r){return r.json()}).then(function(n){return n[0]?{lat:+n[0].lat,lon:+n[0].lon}:null});
+  }).catch(function(){return null});
+}
+function candidates(t){
+  var c=[], m=(t.place||'').match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  if(m) return [{lat:+m[1],lon:+m[2]}];
+  (t.place||'').split(/[,|\u2013\u2014]|\s-\s/).forEach(function(x){x=x.trim(); if(x.length>1&&x!=='ישראל') c.push(x)});
+  (t.name||'').split(/\s+/).forEach(function(w){if(/^(טיול|אנשי|השטח|בדיקה)$/.test(w)) return; if(w.length>3) w=w.replace(/^ל/,''); if(w.length>2) c.push(w)});
+  return c.slice(0,6);
+}
 function weather(t,today,out){
   var d=dayDiff(t.date,today);
-  if(!t.place||d<0||d>14) return;
-  fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&country_code=IL&name='+encodeURIComponent(t.place.split(',')[0]))
-  .then(function(r){return r.json()}).then(function(g){
-    var p=g.results&&g.results[0]; if(!p) throw 0;
-    return fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+'&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FJerusalem&start_date='+t.date+'&end_date='+t.date)
+  if(d<0||d>14) return;
+  var list=candidates(t);
+  function next(i){
+    if(i>=list.length) return Promise.reject(0);
+    var c=list[i]; return (typeof c==='object'?Promise.resolve(c):geo(c)).then(function(p){return p||next(i+1)});
+  }
+  next(0).then(function(p){
+    return fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FJerusalem&start_date='+t.date+'&end_date='+t.date)
   }).then(function(r){return r.json()}).then(function(w){
     var D=w.daily; if(!D||!D.time||!D.time.length) throw 0;
     var txt=(WX[D.weathercode[0]]||'')+' · '+Math.round(D.temperature_2m_min[0])+'°–'+Math.round(D.temperature_2m_max[0])+'°';
     if(D.precipitation_probability_max&&D.precipitation_probability_max[0]!=null) txt+=' · סיכוי לגשם '+D.precipitation_probability_max[0]+'%';
     out.textContent='תחזית ליום הטיול: '+txt;
-  }).catch(function(){});
+  }).catch(function(){ if(/[?&]debug=1/.test(location.search)) out.textContent='אין תחזית: לא נמצא מיקום ('+list.join(' / ')+')' });
 }
 function draw(trips){
   var today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'});
@@ -62,7 +80,7 @@ function fail(){ if(TRIPS.length) return draw(TRIPS); box.textContent='לא הצ
 if(!CALENDAR_KEY) return fail();
 fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(CAL)+'/events?singleEvents=true&orderBy=startTime&maxResults=20&timeMin='+new Date().toISOString()+'&key='+CALENDAR_KEY+'&_='+Date.now(),{cache:'no-store'})
 .then(function(r){if(!r.ok) throw 0; return r.json()}).then(function(j){
-  if(/[?&]debug=1/.test(location.search)){var pre=el('pre',(j.items||[]).map(function(e){return (e.status||'?')+' | '+(e.summary||'')+' | '+((e.start&&(e.start.date||e.start.dateTime))||'')+' | '+(e.updated||'')}).join('\n')||'(אין אירועים)'); pre.style.cssText='direction:ltr;text-align:left;font-size:12px;white-space:pre-wrap;background:#fff;padding:8px;margin:8px 0'; box.parentNode.appendChild(pre)}
+  if(/[?&]debug=1/.test(location.search)){var pre=el('pre',(j.items||[]).map(function(e){return (e.status||'?')+' | '+(e.summary||'')+' | '+((e.start&&(e.start.date||e.start.dateTime))||'')+' | loc='+(e.location||'-')+' | '+(e.updated||'')}).join('\n')||'(אין אירועים)'); pre.style.cssText='direction:ltr;text-align:left;font-size:12px;white-space:pre-wrap;background:#fff;padding:8px;margin:8px 0'; box.parentNode.appendChild(pre)}
   draw((j.items||[]).filter(function(e){return e.start}).map(function(e){
     function day(x){return new Date(x).toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})}
     var s=e.start.date||day(e.start.dateTime), end=s;
