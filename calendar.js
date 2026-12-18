@@ -62,6 +62,7 @@ function fail(){ if(TRIPS.length) return draw(TRIPS); box.textContent='לא הצ
 if(!CALENDAR_KEY) return fail();
 fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(CAL)+'/events?singleEvents=true&orderBy=startTime&maxResults=20&timeMin='+new Date().toISOString()+'&key='+CALENDAR_KEY+'&_='+Date.now(),{cache:'no-store'})
 .then(function(r){if(!r.ok) throw 0; return r.json()}).then(function(j){
+  if(/[?&]debug=1/.test(location.search)){var pre=el('pre',(j.items||[]).map(function(e){return (e.status||'?')+' | '+(e.summary||'')+' | '+((e.start&&(e.start.date||e.start.dateTime))||'')+' | '+(e.updated||'')}).join('\n')||'(אין אירועים)'); pre.style.cssText='direction:ltr;text-align:left;font-size:12px;white-space:pre-wrap;background:#fff;padding:8px;margin:8px 0'; box.parentNode.appendChild(pre)}
   draw((j.items||[]).filter(function(e){return e.start}).map(function(e){
     function day(x){return new Date(x).toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})}
     var s=e.start.date||day(e.start.dateTime), end=s;
