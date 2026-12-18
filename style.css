@@ -109,3 +109,9 @@ article>div:first-child{aspect-ratio:4/3!important}
 .wafloat svg{width:27px;height:27px}
 p.note{margin:0;align-self:stretch;font-size:14px;line-height:1.5;color:#46524A;text-align:center;padding:10px 12px;border-top:1px solid #CFD5C8}
 .homeinstall{display:inline-flex;align-items:center;gap:6px;margin:0 auto;min-height:38px;padding:0 16px;border:1px solid rgba(241,242,236,.35);border-radius:999px;background:transparent;color:#F1F2EC;font:inherit;font-size:14px;cursor:pointer}
+/* route cards: same size, name + button on one row */
+.route{flex-wrap:nowrap!important;min-height:84px;box-sizing:border-box;padding:14px 16px!important;gap:12px!important;align-self:stretch}
+.route>div{flex:1 1 auto!important;text-align:right;align-items:flex-start!important}
+.route>div>div{font-size:18px!important;line-height:1.3}
+.route>a{flex:none;white-space:nowrap;padding:0 16px!important;min-height:44px!important}
+section div:has(>.route){align-self:stretch}
