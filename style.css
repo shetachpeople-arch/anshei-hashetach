@@ -129,3 +129,16 @@ section div:has(>.route){align-self:stretch}
 .aboutcta a{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:6px;font-weight:700;text-decoration:none}
 .cta1{background:#9F5724;color:#fff}
 .cta2{border:1px solid #9F5724;color:#9F5724;background:#fff}
+/* field conditions */
+.conds{background:#fff;border:1px solid #CFD5C8;border-radius:10px;padding:16px;text-align:right;align-self:stretch}
+.cond-h{margin:0 0 10px;text-align:center;font-family:'Secular One','Heebo',sans-serif;font-weight:400;font-size:24px}
+.cond-w{margin:0 0 8px;padding:10px 12px;border-radius:8px;background:#FCEFD9;border:1px solid #E8B574;font-weight:700;font-size:15px;line-height:1.5}
+.cond-ok{margin:0 0 8px;padding:8px 12px;border-radius:8px;background:#EAF3E6;color:#2E5A2A;font-weight:700;font-size:15px;text-align:center}
+.cond-list{display:flex;flex-direction:column;align-items:stretch!important}
+.cond-row{display:grid;grid-template-columns:1fr 28px 64px 64px;align-items:center;gap:6px;padding:7px 2px;border-bottom:1px solid #EEF0EA;font-size:15px}
+.cond-row:last-child{border-bottom:0}
+.cond-n{font-weight:500}.cond-i{text-align:center}.cond-t{direction:ltr;text-align:center;font-variant-numeric:tabular-nums}.cond-r{color:#2F5E8C;font-size:13px;text-align:left}
+.cond-note{margin:10px 0 6px;font-size:13px;color:#46524A;text-align:center}
+.cond-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.cond-links a{font-size:14px;padding:6px 12px;border:1px solid #CFD5C8;border-radius:999px;text-decoration:none;color:#9F5724;background:#F7F8F4}
+.cond-sos{margin:10px 0 0;font-size:13px;text-align:center;color:#46524A}
