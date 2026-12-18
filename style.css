@@ -104,9 +104,8 @@ article>div:first-child{aspect-ratio:4/3!important}
 .gal img{flex:0 0 78%!important;width:78%!important;height:auto!important;max-width:440px;aspect-ratio:4/3!important;scroll-snap-align:center;grid-column:auto!important}
 .galhint{margin:8px 0 0;font-size:14px;color:inherit;opacity:.7}
 /* disclaimer folded */
-details.note{border:1px solid #E8B574;border-radius:8px;background:#fff;padding:12px 16px;text-align:right;align-self:stretch}
-details.note summary{cursor:pointer;font-weight:700;font-size:15px;color:#46524A;list-style-position:inside}
-details.note p{font-size:14px;margin:8px 0 0!important}
 /* smaller floating button */
 .wafloat{width:52px!important;height:52px!important;bottom:14px!important;left:14px!important}
 .wafloat svg{width:27px;height:27px}
+p.note{margin:0;align-self:stretch;font-size:14px;line-height:1.5;color:#46524A;text-align:center;padding:10px 12px;border-top:1px solid #CFD5C8}
+.homeinstall{display:inline-flex;align-items:center;gap:6px;margin:0 auto;min-height:38px;padding:0 16px;border:1px solid rgba(241,242,236,.35);border-radius:999px;background:transparent;color:#F1F2EC;font:inherit;font-size:14px;cursor:pointer}
