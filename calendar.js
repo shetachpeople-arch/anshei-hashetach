@@ -20,6 +20,29 @@ function open(t){
   var x=el('button','סגירה'); x.type='button'; x.onclick=function(){sheet.remove()};
   sheet.appendChild(go); sheet.appendChild(x); document.body.appendChild(sheet);
 }
+function dayDiff(a,b){return Math.round((new Date(a+'T12:00:00Z')-new Date(b+'T12:00:00Z'))/864e5)}
+function countdown(t,today){
+  var d=dayDiff(t.date,today);
+  if(d>1) return 'עוד '+d+' ימים לטיול';
+  if(d===1) return 'הטיול מחר!';
+  return 'הטיול מתקיים היום!';
+}
+var WX={0:'שמיים בהירים',1:'בהיר ברובו',2:'מעונן חלקית',3:'מעונן',45:'ערפל',48:'ערפל',51:'טפטוף',53:'טפטוף',55:'טפטוף',61:'גשם קל',63:'גשם',65:'גשם חזק',80:'ממטרים',81:'ממטרים',82:'ממטרים חזקים',95:'סופת רעמים',96:'סופת רעמים',99:'סופת רעמים'};
+// תחזית לפי המיקום ביומן. אם אין מיקום או שהתחזית לא זמינה, פשוט לא מציגים
+function weather(t,today,out){
+  var d=dayDiff(t.date,today);
+  if(!t.place||d<0||d>14) return;
+  fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&country_code=IL&name='+encodeURIComponent(t.place.split(',')[0]))
+  .then(function(r){return r.json()}).then(function(g){
+    var p=g.results&&g.results[0]; if(!p) throw 0;
+    return fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+'&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FJerusalem&start_date='+t.date+'&end_date='+t.date)
+  }).then(function(r){return r.json()}).then(function(w){
+    var D=w.daily; if(!D||!D.time||!D.time.length) throw 0;
+    var txt=(WX[D.weathercode[0]]||'')+' · '+Math.round(D.temperature_2m_min[0])+'°–'+Math.round(D.temperature_2m_max[0])+'°';
+    if(D.precipitation_probability_max&&D.precipitation_probability_max[0]!=null) txt+=' · סיכוי לגשם '+D.precipitation_probability_max[0]+'%';
+    out.textContent='תחזית ליום הטיול: '+txt;
+  }).catch(function(){});
+}
 function draw(trips){
   var today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'});
   trips=trips.filter(function(t){return (t.end||t.date)>=today}).sort(function(a,b){return a.date<b.date?-1:1});
@@ -29,6 +52,8 @@ function draw(trips){
   card.appendChild(el('span','הטיול הבא')).className='lbl';
   card.appendChild(el('strong',t.name));
   card.appendChild(el('span',range(t)+(t.place?' · '+t.place:'')));
+  var cd=el('span',countdown(t,today)); cd.className='cd'; card.appendChild(cd);
+  var wx=el('span'); wx.className='wx'; card.appendChild(wx); weather(t,today,wx);
   var go=el('a','הרשמה לטיול'); go.className='join';
   go.href='register.html?trip='+encodeURIComponent(t.name+' - '+short(t.date)+(t.end&&t.end!==t.date?' עד '+short(t.end):''));
   card.appendChild(go); box.appendChild(card);

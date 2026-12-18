@@ -60,3 +60,9 @@ section h1,section h2:not(article h2){white-space:nowrap;font-size:clamp(17px,6v
 #nexttrip strong{font-size:22px}
 #nexttrip .join{margin-top:8px;min-height:52px;padding:0 28px;border:0;border-radius:6px;background:#9F5724;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 #triplist{max-height:none!important;overflow:visible!important;border:0!important;padding:0!important;background:none!important}
+
+#nexttrip .cd{font-weight:800;font-size:20px;color:#9F5724}
+#nexttrip .wx{font-size:15px;color:#46524A}
+#nexttrip .wx:empty{display:none}
+.sharebtn{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;min-height:44px;padding:0 20px;border:0;border-radius:6px;background:#25D366;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;width:max-content}
+.routecard .meta{color:#46524A;font-size:15px}

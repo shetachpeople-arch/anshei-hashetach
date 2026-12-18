@@ -6,6 +6,10 @@ wa.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30" fill="#fff" aria-h
 document.body.appendChild(wa);
 
 var foot=document.querySelector('footer>div'); if(!foot) return;
+var sh=document.createElement('a'); sh.className='sharebtn'; sh.textContent='שתפו את הדף בוואטסאפ'; sh.target='_blank'; sh.rel='noopener';
+sh.href='https://wa.me/?text='+encodeURIComponent(document.title+'\n'+location.href.split('#')[0]);
+sh.onclick=function(e){if(navigator.share){e.preventDefault();navigator.share({title:document.title,url:location.href.split('#')[0]}).catch(function(){})}};
+foot.appendChild(sh);
 if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches) return;
 var deferred=null; window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
 var b=document.createElement('button'); b.type='button'; b.className='installbtn'; b.textContent='הוספת האתר למסך הבית';
