@@ -95,16 +95,19 @@ function fail(d,why){
 // הרשמה לטיול רק אחרי כניסה עם Google: המייל המאומת מופיע במסמך החתום ומקבל עותק
 (function(){
   var g=document.createElement('div'); g.className='reggate'; form.parentNode.insertBefore(g,form);
+  var intro=document.getElementById('regIntro');
   function draw(a){
     if(a){
-      form.hidden=false;
+      form.hidden=false; if(intro)intro.hidden=false; g.className='reggate on';
       g.innerHTML='<span>נרשמים בתור <b></b></span> <button type="button">לא אתם? התנתקות</button>';
       g.querySelector('b').textContent=a.email; g.querySelector('button').onclick=function(){AUTH.signOut()};
       var n=document.getElementById('n'); if(n&&!n.value.trim()&&a.name)n.value=a.name;
     }else{
-      form.hidden=true;
-      g.innerHTML='<p><b>כדי להירשם לטיול צריך להתחבר עם חשבון Google.</b><br>המייל שלכם יופיע במסמך החתום, ותקבלו אליו עותק של ההרשמה.</p><div class="gb"></div>';
-      AUTH.button(g.querySelector('.gb'));
+      form.hidden=true; if(intro)intro.hidden=true; g.className='reggate locked';
+      g.innerHTML='<div class="lk" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>'+
+        '<h2>התחברו כדי להמשיך</h2><p>ההרשמה לטיולים פתוחה לחברי הקבוצה שמתחברים עם חשבון Google.<br>המייל שלכם יופיע במסמך החתום, ותקבלו אליו עותק של ההרשמה.</p><div class="gb"></div>'+
+        '<p class="sm">אין לכם חשבון Google? אפשר ליצור חשבון חינם גם עם המייל הקיים שלכם, גם באייפון.</p>';
+      AUTH.button(g.querySelector('.gb'),{text:'continue_with'});
     }
   }
   AUTH.on(draw); draw(AUTH.get());

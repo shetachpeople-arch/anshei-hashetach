@@ -184,3 +184,9 @@ section div:has(>.route){align-self:stretch}
 .acct-page .acard.prof{align-items:center!important}
 .acct-page .acard h2{text-align:right;font-size:20px!important}
 .acct-page .aquick a{align-items:center}
+.reggate.locked{padding:28px 18px;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+.reggate.locked .lk{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:#F1F2EC;color:#9F5724;display:flex;align-items:center;justify-content:center}
+.reggate.locked h2{margin:0 0 8px;font-size:22px}
+.reggate.locked .sm{margin:14px 0 0;font-size:13px;color:#5A665D}
+.reggate.on{padding:10px 14px;font-size:14px}
+[hidden]{display:none!important}
