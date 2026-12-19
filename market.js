@@ -253,6 +253,7 @@ function submit(e){
   Promise.all(F.pics.map(shrink)).then(function(p){d.pics=p; return post(d)}).then(function(j){
     form.classList.remove('sending');
     if(edit){ myAdd(edit.id,edit.token,t); $('postDlg').close(); toast('השינויים נשמרו'); load(); openMine(); return }
+    if(!j.token){form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b><p style="color:#B3261E;font-weight:700;margin-top:12px">שימו לב: הסקריפט בגוגל עדיין בגרסה ישנה, ולכן אין למודעה הזו קישור ניהול. צריך לפרוס את הגרסה החדשה של הסקריפט.</p></div></div>';return}
     var me={id:j.id,token:j.token}; myAdd(j.id,j.token,t); var link=manageLink(me);
     form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b>אחרי שמנהל הקבוצה יאשר אותה, היא תופיע בלוח.'+
       '<p style="margin:14px 0 4px;color:var(--ink)">בטלפון הזה תמצאו אותה תחת <b style="display:inline;font-size:inherit;color:inherit">"המודעות שלי"</b>, שם אפשר לערוך, למחוק ולסמן כנמכרה.</p>'+
