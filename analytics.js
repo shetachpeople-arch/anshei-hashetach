@@ -1,19 +1,19 @@
-// מדידת ביקורים ולחיצות: Google Tag Manager (GTM-NG5LKSNS) ואירועים לגוגל אנליטיקס.
+// מדידת ביקורים ולחיצות בגוגל אנליטיקס (נכס "אתר אנשי השטח", G-S6PJ4W8LWC).
 // לא נשלחים פרטים אישיים (לא מייל ולא טלפון), רק סוג הלחיצה ושם המוצר או הדף.
 (function(){
-var ID='GTM-NG5LKSNS';
+var ID='G-S6PJ4W8LWC';
 window.dataLayer=window.dataLayer||[];
 window.gtag=window.gtag||function(){dataLayer.push(arguments)};
-dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
 gtag('js',new Date());
-var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id='+ID;
+gtag('config',ID);
+var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+ID;
 (document.head||document.documentElement).appendChild(s);
 
 var page=(location.pathname.split('/').pop()||'index.html').replace('.html','');
 // שליחת אירוע: גם בפורמט gtag (לתג של גוגל) וגם כאירוע dataLayer (לטריגרים ב-Tag Manager)
 window.track=function(name,params){
   params=Object.assign({page:page},params||{});
-  try{gtag('event',name,params);dataLayer.push(Object.assign({event:'site_'+name},params))}catch(e){}
+  try{gtag('event',name,params)}catch(e){}
 };
 function txt(el){return (el&&el.textContent||'').replace(/\s+/g,' ').trim().slice(0,80)}
 document.addEventListener('click',function(e){
