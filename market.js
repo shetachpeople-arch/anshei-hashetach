@@ -2,7 +2,7 @@
 // המודעות נשמרות בגיליון גוגל דרך אותו סקריפט של ההרשמה לטיולים.
 // מודעה מוצגת רק אחרי שמנהל משנה את הסטטוס שלה ל"מאושר".
 (function(){
-var API='https://script.google.com/macros/s/AKfycbyj3uN_e_9SybQouC_2AYeguDRr9NVEn74Vs62KUQmI4tdClYVSWrXX_KZT9Ae9XvjzOQ/exec';
+var API='https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
 var BRANDS=window.MKT_BRANDS||{}, BLABEL=window.MKT_BLABEL||{};
 var CAT={utv:{n:'רכב שטח',b:'SBS'},atv:{n:'טרקטורון',b:'טרקטורון'},moto:{n:'אופנוע שטח',b:'אופנוע'},trl:{n:'נגררים'},acc:{n:'אביזרים'}};
 var AREAS=['צפון','חיפה והעמקים','מרכז','שפלה','ירושלים והסביבה','דרום','ערבה ואילת'];
