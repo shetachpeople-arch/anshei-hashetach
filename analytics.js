@@ -14,6 +14,10 @@ var page=(location.pathname.split('/').pop()||'index.html').replace('.html','');
 window.track=function(name,params){
   params=Object.assign({page:page},params||{});
   try{gtag('event',name,params)}catch(e){}
+  if(/^(buy_click|seller_whatsapp|share_ad|ad_view)$/.test(name)&&params.item_name&&window.API_URL){
+    try{var body=JSON.stringify({action:'click',kind:name,item:params.item_name});
+      if(!(navigator.sendBeacon&&navigator.sendBeacon(window.API_URL,new Blob([body],{type:'text/plain'}))))fetch(window.API_URL,{method:'POST',body:body,keepalive:true}).catch(function(){})}catch(e){}
+  }
 };
 function txt(el){return (el&&el.textContent||'').replace(/\s+/g,' ').trim().slice(0,80)}
 document.addEventListener('click',function(e){

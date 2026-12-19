@@ -27,6 +27,9 @@ function draw(a){
       var A=s.ads||{}, kp=function(n,l){return '<div class="kpi"><b>'+n+'</b><span>'+l+'</span></div>'};
       document.getElementById('stats').innerHTML=
         '<div class="kpis">'+kp(s.users,'משתמשים רשומים')+kp(s.newWeek,'חדשים השבוע')+kp(s.activeWeek,'פעילים השבוע')+kp(s.regs,'הרשמות לטיולים')+kp(A['מאושר']||0,'מודעות באוויר')+kp(A['ממתין']||0,'ממתינות לאישור')+'</div>'+
+        (function(){var L=s.clicks||[],K={buy_click:'לחיצות "לקנייה"',seller_whatsapp:'פניות למוכרים בוואטסאפ',ad_view:'צפיות במודעות',share_ad:'שיתופי מודעות'},out='';
+          Object.keys(K).forEach(function(k){var r=L.filter(function(x){return x.kind===k}).slice(0,8);if(r.length)out+='<h3>'+K[k]+'</h3>'+r.map(function(x){return '<div class="srow"><span>'+esc(x.item)+'</span><b>'+x.n+'</b></div>'}).join('')});
+          return out||'<h3>לחיצות</h3><p class="muted">עדיין אין לחיצות. הנתונים יתחילו להצטבר מעכשיו.</p>'})()+
         (s.trips&&s.trips.length?'<h3>הרשמות לפי טיול</h3>'+s.trips.map(function(t){return '<div class="srow"><span>'+esc(t.trip)+'</span><b>'+t.n+'</b></div>'}).join(''):'')+
         (s.recent&&s.recent.length?'<h3>נכנסו לאחרונה</h3>'+s.recent.map(function(u){return '<div class="srow"><span>'+esc(u.name||u.email)+'<small>'+esc(u.email)+'</small></span><b>'+esc(u.last)+'</b></div>'}).join(''):'');
     }).catch(function(e){document.getElementById('stats').innerHTML='<p class="muted">לא הצלחנו לטעון ('+esc(e.message)+')</p>'});
