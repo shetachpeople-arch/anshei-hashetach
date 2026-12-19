@@ -155,6 +155,7 @@ form.addEventListener('submit',function(e){
     return fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)});
   }).then(function(r){return r.json()}).then(function(j){
     if(!j.ok) throw new Error(j.error||'server');
+    if(window.track)track('trip_registered',{trip:d.trip.slice(0,60)});
     form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>ההרשמה נקלטה!</h2><p>החתימה התקבלה. עותק חתום נשלח למנהלי הקבוצה ולמייל שלכם ('+d.email+'). המנהלים יאשרו את מקומכם.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
   }).catch(function(err){ fail(d,String(err&&err.message||err).slice(0,60)) });
 });

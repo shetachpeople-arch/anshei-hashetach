@@ -100,6 +100,7 @@ $('fApply').onclick=function(){S.brand=$('fBrandF').value;S.area=$('fAreaF').val
 function wa(x){var p=String(x.phone||'').replace(/\D/g,''); if(p.charAt(0)==='0')p='972'+p.slice(1);
   return 'https://wa.me/'+p+'?text='+encodeURIComponent('היי, ראיתי את המודעה שלך באתר אנשי השטח: '+title(x)+' ('+nis(x.price)+')')}
 function showItem(x){
+  if(window.track)track('ad_view',{item_name:title(x),category:x.c});
   var c=x.c;
   var rows=c==='acc'?[['קטגוריה',CAT[c].n],['מצב',x.cond||'לא צוין'],['אזור',x.area],['פורסם',ago(x.days)]]
     :c==='trl'?[['קטגוריה',CAT[c].n],['שנת ייצור',x.year||'לא צוין'],['אזור',x.area],['פורסם',ago(x.days)]]
@@ -281,9 +282,9 @@ function submit(e){
   var btn=form.querySelector('[type=submit]'), lbl=btn.textContent; btn.textContent='שולח…'; form.classList.add('sending');
   Promise.all(F.pics.map(shrink)).then(function(p){d.pics=p; return post(d)}).then(function(j){
     form.classList.remove('sending');
-    if(edit){ myAdd(edit.id,edit.token,t); $('postDlg').close(); toast('השינויים נשמרו'); load(); openMine(); return }
+    if(edit){ if(window.track)track('ad_edited'); myAdd(edit.id,edit.token,t); $('postDlg').close(); toast('השינויים נשמרו'); load(); openMine(); return }
     if(!j.token){form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b><p style="color:#B3261E;font-weight:700;margin-top:12px">שימו לב: הסקריפט בגוגל עדיין בגרסה ישנה, ולכן אין למודעה הזו קישור ניהול. צריך לפרוס את הגרסה החדשה של הסקריפט.</p></div></div>';return}
-    myAdd(j.id,j.token,t);
+    myAdd(j.id,j.token,t); if(window.track)track('ad_posted',{category:F.c});
     form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b>אחרי שמנהל הקבוצה יאשר אותה, היא תופיע בלוח.<br>את כל המודעות שלכם אפשר לראות ולנהל באזור האישי.'+
       '<div class="okbtns"><a class="d" href="account.html">לאזור האישי</a><button type="button" class="g2" id="okClose">חזרה ללוח</button></div></div></div>';
     $('okClose').onclick=function(){$('postDlg').close()};

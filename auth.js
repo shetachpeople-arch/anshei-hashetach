@@ -12,7 +12,7 @@ function payload(t){try{var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'
 function onCredential(r){var p=payload(r.credential);
   gSet({t:r.credential,email:String(p.email||'').toLowerCase(),name:p.name||'',first:p.given_name||p.name||'',pic:p.picture||'',exp:p.exp});
   var d=document.getElementById('authDlg'); if(d&&d.open)d.close();
-  hello(false);
+  hello(false); if(window.track)track('login');
 }
 function load(cb){
   if(ready){cb();return} waiting.push(cb); if(waiting.length>1)return;
