@@ -53,8 +53,8 @@ function draw(a){
   loadRegs(a);
 }
 function regStatus(r){
-  if(r.status==='בוטל - אין מקום') return ['בוטלה · לא נמצא מקום פנוי','no'];
-  if(r.status==='בוטל ע"י המנהל') return ['ההרשמה בוטלה ע"י המנהלים','no'];
+  if(r.status==='בוטל - אין מקום') return ['בוטלה · השיירה מלאה','no'];
+  if(r.status==='בוטל ע"י המנהל') return ['ההרשמה בוטלה','no'];
   if(/^בוטל/.test(r.status)) return ['ביטלתם את ההרשמה','no'];
   return ['רשומים · נרשמתם ב-'+r.date,'live'];
 }
