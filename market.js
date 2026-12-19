@@ -27,6 +27,7 @@ function load(){
   fetch(API+'?action=listings&_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
     if(!j||!j.ok) throw new Error(j&&j.error||'bad');
     DATA=(j.items||[]).map(function(x){x.img=(x.imgs&&x.imgs[0])||NOIMG;return x}); LOADED=true; render();
+    var sh=location.hash.match(/^#ad=([\w-]+)$/); if(sh){history.replaceState(null,'',location.pathname);var ad=DATA.filter(function(o){return o.id===sh[1]})[0];if(ad)showItem(ad);else toast('המודעה כבר לא זמינה')}
   }).catch(function(){FAILED=true; render()});
 }
 
@@ -113,6 +114,11 @@ function showItem(x){
     (x.d?'<p class="desc">'+esc(x.d)+'</p>':'')+
     '<p class="tip">טיפ: '+tip+'</p>';
   $('dWa').onclick=function(){window.open(wa(x),'_blank','noopener')};
+  $('dShare').onclick=function(){
+    var url=location.origin+location.pathname+'#ad='+x.id, txt=title(x)+' · '+nis(x.price)+' – בלוח המכירות של אנשי השטח';
+    if(navigator.share){navigator.share({title:title(x),text:txt,url:url}).catch(function(){});return}
+    window.open('https://wa.me/?text='+encodeURIComponent(txt+'\n'+url),'_blank','noopener');
+  };
   var my=myGet(x.id); $('dManage').hidden=!my; $('dManage').onclick=function(){$('detail').close();openMine(x.id)};
   $('detail').showModal(); $('detail').querySelector('.mb').scrollTop=0;
 }
@@ -164,7 +170,6 @@ function openMine(focusId){
         if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent='בטוחים? לחצו שוב';setTimeout(function(){del.classList.remove('sure');del.textContent='מחיקה'},4000);return}
         del.disabled=true; post({action:'delete',id:o.id,token:o.token}).then(function(){mySave(myList().filter(function(z){return z.id!==o.id}));DATA=DATA.filter(function(z){return z.id!==o.id});render();toast('המודעה נמחקה');openMine()}).catch(function(e){del.disabled=false;toast('לא הצלחנו למחוק ('+e.message+')')});
       });
-      b('קישור ניהול','',function(){copyText(manageLink(o))});
     }).catch(function(e){
       var m=String(e&&e.message||e), s=card.querySelector('.s'), A=card.querySelector('.acts');
       var legacy=!o.token||/missing/.test(m);
@@ -278,13 +283,10 @@ function submit(e){
     form.classList.remove('sending');
     if(edit){ myAdd(edit.id,edit.token,t); $('postDlg').close(); toast('השינויים נשמרו'); load(); openMine(); return }
     if(!j.token){form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b><p style="color:#B3261E;font-weight:700;margin-top:12px">שימו לב: הסקריפט בגוגל עדיין בגרסה ישנה, ולכן אין למודעה הזו קישור ניהול. צריך לפרוס את הגרסה החדשה של הסקריפט.</p></div></div>';return}
-    var me={id:j.id,token:j.token}; myAdd(j.id,j.token,t); var link=manageLink(me);
-    form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b>אחרי שמנהל הקבוצה יאשר אותה, היא תופיע בלוח.'+
-      '<p style="margin:14px 0 4px;color:var(--ink)">בטלפון הזה תמצאו אותה תחת <b style="display:inline;font-size:inherit;color:inherit">"המודעות שלי"</b>, שם אפשר לערוך, למחוק ולסמן כנמכרה.</p>'+
-      '<p style="margin:10px 0 0;font-size:14px;color:var(--muted)">כדאי לשמור גם את קישור הניהול האישי, למקרה שתחליפו טלפון:</p>'+
-      '<div class="mylink"><input readonly aria-label="קישור ניהול" value="'+esc(link)+'"><button type="button" id="cp">העתקה</button></div>'+
-      '<div class="okbtns"><a class="g" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('הקישור לניהול המודעה שלי באנשי השטח: '+link)+'">שליחה לעצמי בוואטסאפ</a><button type="button" class="d" id="goMine">המודעות שלי</button></div></div></div>';
-    $('cp').onclick=function(){copyText(link)}; $('goMine').onclick=function(){$('postDlg').close();openMine()};
+    myAdd(j.id,j.token,t);
+    form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b>אחרי שמנהל הקבוצה יאשר אותה, היא תופיע בלוח.<br>את כל המודעות שלכם אפשר לראות ולנהל באזור האישי.'+
+      '<div class="okbtns"><a class="d" href="account.html">לאזור האישי</a><button type="button" class="g2" id="okClose">חזרה ללוח</button></div></div></div>';
+    $('okClose').onclick=function(){$('postDlg').close()};
   }).catch(function(err){
     form.classList.remove('sending'); btn.textContent=lbl;
     var m=String(err&&err.message||err).slice(0,160), fe=form.querySelector('.formerr');

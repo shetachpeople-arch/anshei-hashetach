@@ -173,3 +173,6 @@ dialog .toast{z-index:5}
 .gbtn{display:flex;justify-content:center;min-height:44px}
 .ghint{margin:0 16px 12px;padding:10px 12px;border-radius:10px;background:#F3F6EF;border:1px solid var(--line);font-size:14px;text-align:center}
 .ghint span{display:block;margin-bottom:8px;color:var(--muted)}
+
+.ghost.share{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.okbtns .g2{background:#fff;border:1px solid var(--line2)!important;color:var(--ink)}
