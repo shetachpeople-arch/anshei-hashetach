@@ -110,61 +110,116 @@ function showItem(x){
     '<h2 class="dt" id="dT">'+esc(title(x))+'</h2>'+
     '<div class="sg">'+rows.map(function(r){return '<div><small>'+esc(r[0])+'</small><strong>'+esc(r[1])+'</strong></div>'}).join('')+'</div>'+
     (x.d?'<p class="desc">'+esc(x.d)+'</p>':'')+
-    '<p class="tip">טיפ: '+tip+'</p><div id="soldWrap"></div>';
+    '<p class="tip">טיפ: '+tip+'</p>';
   $('dWa').onclick=function(){window.open(wa(x),'_blank','noopener')};
-  $('dSold').onclick=function(){
-    var w=$('soldWrap'); if(w.firstChild){w.textContent='';return}
-    w.innerHTML='<div class="soldbox"><input id="sCode" inputmode="numeric" maxlength="6" placeholder="קוד המוכר" aria-label="קוד המוכר"><button type="button" id="sGo">הורדת המודעה</button></div><div class="hint">את הקוד קיבלתם כשפרסמתם את המודעה.</div>';
-    $('sCode').focus();
-    $('sGo').onclick=function(){
-      var code=$('sCode').value.replace(/\D/g,''); if(code.length<6){toast('הקוד הוא 6 ספרות');return}
-      this.disabled=true;
-      fetch(API,{method:'POST',body:JSON.stringify({action:'sold',id:x.id,code:code})}).then(function(r){return r.json()}).then(function(j){
-        if(!j.ok) throw new Error(j.error);
-        DATA=DATA.filter(function(o){return o.id!==x.id}); $('detail').close(); render(); toast('המודעה סומנה כנמכרה. בהצלחה!');
-      }).catch(function(e){$('sGo').disabled=false; toast(String(e&&e.message||'')==='קוד שגוי'?'הקוד לא נכון':'לא הצלחנו לעדכן. נסו שוב')});
-    };
-  };
+  var my=myGet(x.id); $('dManage').hidden=!my; $('dManage').onclick=function(){$('detail').close();openMine(x.id)};
   $('detail').showModal(); $('detail').querySelector('.mb').scrollTop=0;
 }
 [].forEach.call(document.querySelectorAll('#mkt [data-close]'),function(b){b.onclick=function(){b.closest('dialog').close()}});
 [].forEach.call(document.querySelectorAll('#mkt dialog'),function(d){d.addEventListener('click',function(e){if(e.target===d)d.close()})});
 
-/* ---------- post form ---------- */
-var F={c:'',u:'km',cond:'כמו חדש',pics:[]};
+/* ---------- my ads (stored on this device) ---------- */
+function myList(){try{return JSON.parse(localStorage.getItem('myAds')||'[]')}catch(e){return []}}
+function mySave(L){try{localStorage.setItem('myAds',JSON.stringify(L))}catch(e){} $('openMine').hidden=!L.length}
+function myAdd(id,token,t){var L=myList().filter(function(o){return o.id!==id});L.unshift({id:id,token:token,t:t||''});mySave(L)}
+function myGet(id){return myList().filter(function(o){return o.id===id})[0]}
+function manageLink(o){return location.origin+location.pathname+'#m='+o.id+'.'+o.token}
+function post(d){return fetch(API,{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'server');return j})}
+var STATUS={'ממתין':['ממתינה לאישור המנהל','wait'],'מאושר':['באוויר','live'],'נדחה':['לא אושרה','no'],'נמכר':['סומנה כנמכרה','']};
+function openMine(focusId){
+  var L=myList(), B=$('myB'); B.innerHTML=L.length?'':'<div class="state">אין מודעות שפורסמו מהמכשיר הזה.</div>';
+  L.forEach(function(o){
+    var card=document.createElement('div'); card.className='my'; card.innerHTML='<img alt=""><div><div class="t">'+esc(o.t||'המודעה שלי')+'</div><span class="s">טוען…</span></div><div class="acts"></div>';
+    B.appendChild(card);
+    post({action:'get',id:o.id,token:o.token}).then(function(j){
+      var it=j.item, st=STATUS[it.status]||[it.status,''], exp=it.status==='מאושר'&&it.days>30;
+      if(exp)st=['פג תוקף (30 יום)',''];
+      card.querySelector('img').src=(it.imgs&&it.imgs[0])||NOIMG; card.querySelector('.t').textContent=title(it)+' · '+nis(it.price);
+      var s=card.querySelector('.s'); s.textContent=st[0]; s.className='s '+st[1];
+      var A=card.querySelector('.acts');
+      function b(lbl,cls,fn){var x=document.createElement('button');x.type='button';x.textContent=lbl;if(cls)x.className=cls;x.onclick=fn;A.appendChild(x);return x}
+      if(it.status!=='נמכר') b('עריכה','',function(){$('myDlg').close();openForm(it,o)});
+      if(it.status==='מאושר') b('נמכר!','',function(){var me=this;me.disabled=true;post({action:'sold',id:o.id,token:o.token}).then(function(){DATA=DATA.filter(function(z){return z.id!==o.id});render();toast('סומנה כנמכרה. בהצלחה!');openMine()}).catch(function(e){me.disabled=false;toast('לא הצלחנו לעדכן ('+e.message+')')})});
+      var del=b('מחיקה','del',function(){
+        if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent='בטוחים? לחצו שוב';setTimeout(function(){del.classList.remove('sure');del.textContent='מחיקה'},4000);return}
+        del.disabled=true; post({action:'delete',id:o.id,token:o.token}).then(function(){mySave(myList().filter(function(z){return z.id!==o.id}));DATA=DATA.filter(function(z){return z.id!==o.id});render();toast('המודעה נמחקה');openMine()}).catch(function(e){del.disabled=false;toast('לא הצלחנו למחוק ('+e.message+')')});
+      });
+      b('קישור ניהול','',function(){copyText(manageLink(o))});
+    }).catch(function(e){
+      var s=card.querySelector('.s'); s.textContent=/נמחקה|לא נמצאה|אין הרשאה/.test(e.message)?'לא זמינה':'שגיאה בטעינה'; s.className='s no';
+      if(/נמחקה|לא נמצאה/.test(e.message)){var A=card.querySelector('.acts'),x=document.createElement('button');x.type='button';x.textContent='הסרה מהרשימה';x.onclick=function(){mySave(myList().filter(function(z){return z.id!==o.id}));openMine()};A.appendChild(x)}
+    });
+  });
+  if(!$('myDlg').open)$('myDlg').showModal();
+}
+function copyText(t){
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('הקישור הועתק')}).catch(function(){
+    var i=document.createElement('input');i.value=t;document.body.appendChild(i);i.select();try{document.execCommand('copy');toast('הקישור הועתק')}catch(e){toast(t)}i.remove()});
+}
+$('openMine').onclick=function(){openMine()};
+
+/* ---------- post / edit form ---------- */
+var F={c:'',u:'km',cond:'כמו חדש',pics:[],keep:[],edit:null};
 var FORM_HTML=$('pf').innerHTML;
 function initForm(){
-  F={c:'',u:'km',cond:'כמו חדש',pics:[]};
+  F={c:'',u:'km',cond:'כמו חדש',pics:[],keep:[],edit:null};
+  $('pH').textContent='פרסום מודעה';
   opt($('fArea'),AREAS,null); opt($('fYear'),ys,'בחרו שנה'); opt($('fTYear'),ys,'לא חובה');
-  [].forEach.call($('sCat').querySelectorAll('button'),function(b){b.onclick=function(){
-    press($('sCat'),b); F.c=b.dataset.c; $('eCat').classList.remove('on');
-    var veh=F.c!=='acc'&&F.c!=='trl'; $('veh').hidden=!veh; $('accs').hidden=F.c!=='acc'; $('trls').hidden=F.c!=='trl';
-    if(veh){var br=BRANDS[CAT[F.c].b]||{}; opt($('fBrand'),Object.keys(br).concat(['אחר']),'בחרו יצרן',BLABEL); opt($('fModel'),[],'בחרו יצרן קודם'); $('fModel').disabled=true; $('vOther').hidden=true;
-      F.u=F.c==='moto'?'h':'km'; press($('sUnit'),$('sUnit').querySelector('[data-u="'+F.u+'"]'));}
-  }});
-  $('fBrand').onchange=function(){
-    var br=(BRANDS[CAT[F.c].b]||{})[this.value]||[];
-    if(this.value==='אחר'){opt($('fModel'),[],'—');$('fModel').disabled=true;$('vOther').hidden=false;}
-    else{opt($('fModel'),br.concat(['אחר']),br.length?'בחרו דגם':'בחרו "אחר" וכתבו');$('fModel').disabled=!this.value;$('vOther').hidden=true;}
-  };
+  [].forEach.call($('sCat').querySelectorAll('button'),function(b){b.onclick=function(){pickCat(b.dataset.c)}});
+  $('fBrand').onchange=brandChanged;
   $('fModel').onchange=function(){$('vOther').hidden=this.value!=='אחר'};
   [].forEach.call($('sUnit').querySelectorAll('button'),function(b){b.onclick=function(){press($('sUnit'),b);F.u=b.dataset.u}});
   [].forEach.call($('sCond').querySelectorAll('button'),function(b){b.onclick=function(){press($('sCond'),b);F.cond=b.dataset.v}});
   $('fPrice').oninput=function(){var v=this.value.replace(/\D/g,'').slice(0,7);this.value=v?Number(v).toLocaleString('he-IL'):''};
   $('fMil').oninput=function(){var v=this.value.replace(/\D/g,'').slice(0,7);this.value=v?Number(v).toLocaleString('he-IL'):''};
-  $('fPics').onchange=function(){var all=F.pics.concat([].slice.call(this.files));if(all.length>4)toast('אפשר עד 4 תמונות');F.pics=all.slice(0,4);this.value='';drawPics()};
+  $('fPics').onchange=function(){var room=4-F.keep.length,all=F.pics.concat([].slice.call(this.files));if(all.length>room)toast('אפשר עד 4 תמונות');F.pics=all.slice(0,room);this.value='';drawPics()};
   var EMAP={fPrice:'ePrice',fPhone:'ePhone',fAgree:'eAgree',fBrand:'eBrand',fModel:'eBrand',fVOther:'eBrand',fName:'eName',fTrl:'eTrl'};
   function clr(e){var id=EMAP[e.target.id];if(id)$(id).classList.remove('on')}
-  $('pf').oninput=clr; $('pf').onchange=clr;
-  $('pf').onsubmit=submit;
+  $('pf').oninput=clr; $('pf').onchange=clr; $('pf').onsubmit=submit;
+}
+function pickCat(c){
+  F.c=c; press($('sCat'),$('sCat').querySelector('[data-c="'+c+'"]')); $('eCat').classList.remove('on');
+  var veh=c!=='acc'&&c!=='trl'; $('veh').hidden=!veh; $('accs').hidden=c!=='acc'; $('trls').hidden=c!=='trl';
+  if(veh){var br=BRANDS[CAT[c].b]||{}; opt($('fBrand'),Object.keys(br).concat(['אחר']),'בחרו יצרן',BLABEL); opt($('fModel'),[],'בחרו יצרן קודם'); $('fModel').disabled=true; $('vOther').hidden=true;
+    F.u=c==='moto'?'h':'km'; press($('sUnit'),$('sUnit').querySelector('[data-u="'+F.u+'"]'));}
+}
+function brandChanged(){
+  var br=(BRANDS[CAT[F.c].b]||{})[$('fBrand').value]||[];
+  if($('fBrand').value==='אחר'){opt($('fModel'),[],'—');$('fModel').disabled=true;$('vOther').hidden=false;}
+  else{opt($('fModel'),br.concat(['אחר']),br.length?'בחרו דגם':'בחרו "אחר" וכתבו');$('fModel').disabled=!$('fBrand').value;$('vOther').hidden=true;}
 }
 function drawPics(){
   var P=$('pics'), add=$('addpic'); [].slice.call(P.querySelectorAll('.p')).forEach(function(e){e.remove()});
-  F.pics.forEach(function(f,i){var d=document.createElement('div');d.className='p';d.innerHTML='<img alt="">';d.querySelector('img').src=URL.createObjectURL(f);
-    var x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','הסרת תמונה');x.onclick=function(){F.pics.splice(i,1);drawPics()};d.appendChild(x);P.insertBefore(d,add)});
-  add.hidden=F.pics.length>=4;
+  function tile(src,cls,onx){var d=document.createElement('div');d.className='p'+(cls?' '+cls:'');d.innerHTML='<img alt="" referrerpolicy="no-referrer">';d.querySelector('img').src=src;
+    var x=document.createElement('button');x.type='button';x.textContent='✕';x.setAttribute('aria-label','הסרת תמונה');x.onclick=onx;d.appendChild(x);P.insertBefore(d,add)}
+  F.keep.forEach(function(k,i){tile(k.url,'old',function(){F.keep.splice(i,1);drawPics()})});
+  F.pics.forEach(function(f,i){tile(URL.createObjectURL(f),'',function(){F.pics.splice(i,1);drawPics()})});
+  add.hidden=F.keep.length+F.pics.length>=4;
 }
-// מקטינים כל תמונה ל-1200 פיקסלים לפני השליחה, כדי שהשליחה תהיה מהירה
+// עריכת מודעה קיימת: ממלאים את הטופס בפרטים שלה
+function openForm(it,o){
+  $('pf').innerHTML=FORM_HTML; initForm();
+  if(it){
+    F.edit=o; $('pH').textContent='עריכת מודעה';
+    pickCat(it.c);
+    if(it.c==='acc'){$('fName').value=it.title; press($('sCond'),$('sCond').querySelector('[data-v="'+(it.cond||'כמו חדש')+'"]')); F.cond=it.cond||'כמו חדש';}
+    else if(it.c==='trl'){$('fTrl').value=it.title; $('fTYear').value=it.year?String(it.year):'';}
+    else{
+      var br=BRANDS[CAT[it.c].b]||{};
+      if(it.brand&&br[it.brand]){$('fBrand').value=it.brand;brandChanged();
+        if(br[it.brand].indexOf(it.title)>=0)$('fModel').value=it.title;else{$('fModel').value='אחר';$('vOther').hidden=false;$('fVOther').value=it.title}}
+      else{$('fBrand').value='אחר';brandChanged();$('fVOther').value=(it.brand?it.brand+' ':'')+it.title}
+      $('fYear').value=it.year?String(it.year):'';
+      if(it.mil){$('fMil').value=Number(it.mil.v).toLocaleString('he-IL');F.u=it.mil.u;press($('sUnit'),$('sUnit').querySelector('[data-u="'+F.u+'"]'))}
+    }
+    $('fPrice').value=Number(it.price).toLocaleString('he-IL'); $('fArea').value=it.area; $('fDesc').value=it.d||''; $('fPhone').value=it.phone?('0'+String(it.phone).replace(/^972/,'').replace(/^0/,'')):'';
+    F.keep=(it.picIds||[]).map(function(id,i){return {id:id,url:it.imgs[i]}}); drawPics();
+    $('fAgree').checked=true;
+    $('pf').querySelector('[type=submit]').textContent='שמירת השינויים';
+  }
+  $('postDlg').showModal(); $('postDlg').querySelector('.mb').scrollTop=0;
+}
+// מקטינים כל תמונה ל-1200 פיקסלים לפני השליחה
 function shrink(file){return new Promise(function(res,rej){var img=new Image();img.onload=function(){
   var s=Math.min(1,1200/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
   var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',0.82).split(',')[1])};
@@ -180,30 +235,40 @@ function submit(e){
   bad('ePhone',$('fPhone').value.replace(/\D/g,'').length<9);
   bad('eAgree',!$('fAgree').checked);
   if(!ok){var first=form.querySelector('.err.on');if(first)first.scrollIntoView({block:'center',behavior:'smooth'});return}
-  var other=veh&&(b==='אחר'||m==='אחר');
-  var d={action:'listing',c:F.c,
+  var other=veh&&(b==='אחר'||m==='אחר'), edit=F.edit;
+  var d={action:edit?'update':'listing',c:F.c,
     brand:veh&&b!=='אחר'?b:'',
     title:F.c==='acc'?$('fName').value.trim():F.c==='trl'?$('fTrl').value.trim():(other?o:m),
     year:veh?$('fYear').value:F.c==='trl'?$('fTYear').value:'',
     mil:veh?$('fMil').value.replace(/\D/g,''):'', unit:veh?F.u:'',
     cond:F.c==='acc'?F.cond:'', price:$('fPrice').value.replace(/\D/g,''), area:$('fArea').value,
     desc:$('fDesc').value.trim().slice(0,1500), phone:$('fPhone').value.replace(/\D/g,''), pics:[]};
-  var btn=form.querySelector('[type=submit]'); btn.textContent='שולח…'; form.classList.add('sending');
-  Promise.all(F.pics.map(shrink)).then(function(p){d.pics=p;
-    return fetch(API,{method:'POST',body:JSON.stringify(d)});
-  }).then(function(r){return r.json()}).then(function(j){
-    if(!j.ok) throw new Error(j.error||'server');
+  if(edit){d.id=edit.id;d.token=edit.token;d.keep=F.keep.map(function(k){return k.id})}
+  var t=(d.brand?d.brand+' ':'')+d.title;
+  var btn=form.querySelector('[type=submit]'), lbl=btn.textContent; btn.textContent='שולח…'; form.classList.add('sending');
+  Promise.all(F.pics.map(shrink)).then(function(p){d.pics=p; return post(d)}).then(function(j){
     form.classList.remove('sending');
-    form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b>אחרי שמנהל הקבוצה יאשר אותה, היא תופיע בלוח.<br><br>הקוד של המודעה שלך:<br><span class="code">'+esc(j.code)+'</span><br><small style="color:var(--muted)">שמרו אותו (למשל צילום מסך). צריך אותו כדי לסמן את המודעה כנמכרה.</small></div></div>';
+    if(edit){ myAdd(edit.id,edit.token,t); $('postDlg').close(); toast('השינויים נשמרו'); load(); openMine(); return }
+    var me={id:j.id,token:j.token}; myAdd(j.id,j.token,t); var link=manageLink(me);
+    form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b>אחרי שמנהל הקבוצה יאשר אותה, היא תופיע בלוח.'+
+      '<p style="margin:14px 0 4px;color:var(--ink)">בטלפון הזה תמצאו אותה תחת <b style="display:inline;font-size:inherit;color:inherit">"המודעות שלי"</b>, שם אפשר לערוך, למחוק ולסמן כנמכרה.</p>'+
+      '<p style="margin:10px 0 0;font-size:14px;color:var(--muted)">כדאי לשמור גם את קישור הניהול האישי, למקרה שתחליפו טלפון:</p>'+
+      '<div class="mylink"><input readonly aria-label="קישור ניהול" value="'+esc(link)+'"><button type="button" id="cp">העתקה</button></div>'+
+      '<div class="okbtns"><a class="g" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('הקישור לניהול המודעה שלי באנשי השטח: '+link)+'">שליחה לעצמי בוואטסאפ</a><button type="button" class="d" id="goMine">המודעות שלי</button></div></div></div>';
+    $('cp').onclick=function(){copyText(link)}; $('goMine').onclick=function(){$('postDlg').close();openMine()};
   }).catch(function(err){
-    form.classList.remove('sending'); btn.textContent='שליחה לאישור';
+    form.classList.remove('sending'); btn.textContent=lbl;
     toast('השליחה נכשלה ('+String(err&&err.message||err).slice(0,40)+'). נסו שוב, או פנו למנהל הקבוצה');
   });
 }
 $('openPost').onclick=function(){
-  if(!$('pf').querySelector('#sCat')){$('pf').innerHTML=FORM_HTML; initForm();}
+  if(!$('pf').querySelector('#sCat')||F.edit){openForm(null);return}
   $('postDlg').showModal();
 };
 initForm();
+// קישור ניהול אישי: #m=מזהה.מפתח
+(function(){var m=location.hash.match(/^#m=([\w-]+)\.([0-9a-f]+)$/i);
+  if(m){myAdd(m[1],m[2],'');history.replaceState(null,'',location.pathname);setTimeout(function(){openMine()},50)}
+  $('openMine').hidden=!myList().length})();
 render(); load();
 })();

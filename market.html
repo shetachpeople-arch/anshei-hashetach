@@ -52,7 +52,7 @@ img{max-width:100%}
 <div id="mkt">
 <div class="hero">
   <div class="txt"><h1>לוח מכירות</h1><p>כלי שטח, נגררים ואביזרים מחברי הקבוצה. כל מודעה עוברת אישור מנהל.</p></div>
-  <button class="post" type="button" id="openPost"><span aria-hidden="true">＋</span> פרסום מודעה</button>
+  <div class="heroBtns"><button class="mine" type="button" id="openMine" hidden>המודעות שלי</button><button class="post" type="button" id="openPost"><span aria-hidden="true">＋</span> פרסום מודעה</button></div>
 </div>
 
 <div class="tools"><div class="tools-in">
@@ -87,13 +87,13 @@ img{max-width:100%}
   </div>
   <div class="list" id="list"></div>
   <div class="rules"><b>כללי הלוח</b>
-  <ul><li>כלי שטח, נגררים ואביזרים לשטח בלבד. לא מפרסמים רכבים פרטיים.</li><li>חובה לציין מחיר בכל מודעה.</li><li>כל מודעה עוברת אישור מנהל, ויורדת אוטומטית אחרי 30 יום.</li><li>מכרתם? לחצו "סימון כנמכר" והמודעה תרד.</li><li>מספר הטלפון שלכם יוצג לקונים דרך כפתור הוואטסאפ.</li><li>הקבוצה רק מציגה את המודעות. העסקה היא ישירות בין הקונה למוכר.</li></ul></div>
+  <ul><li>כלי שטח, נגררים ואביזרים לשטח בלבד. לא מפרסמים רכבים פרטיים.</li><li>חובה לציין מחיר בכל מודעה.</li><li>כל מודעה עוברת אישור מנהל, ויורדת אוטומטית אחרי 30 יום.</li><li>את המודעה שלכם אפשר לערוך, למחוק ולסמן כנמכרה תחת "המודעות שלי".</li><li>מספר הטלפון שלכם יוצג לקונים דרך כפתור הוואטסאפ.</li><li>הקבוצה רק מציגה את המודעות. העסקה היא ישירות בין הקונה למוכר.</li></ul></div>
 </main>
 
 <!-- detail -->
 <dialog id="detail" aria-labelledby="dT"><div class="mh"><b id="dHead">פרטי המודעה</b><button class="x" type="button" data-close aria-label="סגירה">✕</button></div>
 <div class="mb" id="dB"></div>
-<div class="mf"><button class="wa" type="button" id="dWa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.5.5 0 0 0 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>וואטסאפ למוכר</button><button class="ghost" type="button" id="dSold">סימון כנמכר</button></div>
+<div class="mf"><button class="wa" type="button" id="dWa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.5.5 0 0 0 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>וואטסאפ למוכר</button><button class="ghost" type="button" id="dManage" hidden>ניהול המודעה</button></div>
 </dialog>
 
 <!-- filters -->
@@ -185,6 +185,9 @@ img{max-width:100%}
 <div class="mf"><button class="btn" type="submit">שליחה לאישור</button></div>
 </form>
 </dialog>
+
+<dialog id="myDlg" aria-labelledby="myH"><div class="mh"><b id="myH">המודעות שלי</b><button class="x" type="button" data-close aria-label="סגירה">✕</button></div>
+<div class="mb" id="myB"></div></dialog>
 
 <div class="toast" id="toast" role="status"></div>
 
