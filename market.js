@@ -283,7 +283,7 @@ function submit(e){
   Promise.all(F.pics.map(shrink)).then(function(p){d.pics=p; return post(d)}).then(function(j){
     form.classList.remove('sending');
     if(edit){ if(window.track)track('ad_edited'); myAdd(edit.id,edit.token,t); $('postDlg').close(); toast('השינויים נשמרו'); load(); openMine(); return }
-    if(!j.token){form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b><p style="color:#B3261E;font-weight:700;margin-top:12px">שימו לב: הסקריפט בגוגל עדיין בגרסה ישנה, ולכן אין למודעה הזו קישור ניהול. צריך לפרוס את הגרסה החדשה של הסקריפט.</p></div></div>';return}
+    if(!j.token){form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b><p>נעדכן כשהמודעה תעלה ללוח. אפשר לראות אותה גם ב<a href="account.html">אזור האישי</a>.</p></div></div>';return}
     myAdd(j.id,j.token,t); if(window.track)track('ad_posted',{category:F.c});
     form.innerHTML='<div class="mb"><div class="ok"><b>✓ המודעה נשלחה לאישור</b>אחרי שמנהל הקבוצה יאשר אותה, היא תופיע בלוח.<br>את כל המודעות שלכם אפשר לראות ולנהל באזור האישי.'+
       '<div class="okbtns"><a class="d" href="account.html">לאזור האישי</a><button type="button" class="g2" id="okClose">חזרה ללוח</button></div></div></div>';
