@@ -121,7 +121,7 @@ function showItem(x){
 /* ---------- my ads (stored on this device) ---------- */
 function myList(){try{return JSON.parse(localStorage.getItem('myAds')||'[]')}catch(e){return []}}
 function mySave(L){try{localStorage.setItem('myAds',JSON.stringify(L))}catch(e){} $('openMine').hidden=!L.length}
-function myAdd(id,token,t){var L=myList().filter(function(o){return o.id!==id});L.unshift({id:id,token:token,t:t||''});mySave(L)}
+function myAdd(id,token,t){if(!id||!token)return;var L=myList().filter(function(o){return o.id!==id});L.unshift({id:id,token:token,t:t||''});mySave(L)}
 function myGet(id){return myList().filter(function(o){return o.id===id})[0]}
 function manageLink(o){return location.origin+location.pathname+'#m='+o.id+'.'+o.token}
 function post(d){return fetch(API,{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'server');return j})}
@@ -146,8 +146,12 @@ function openMine(focusId){
       });
       b('קישור ניהול','',function(){copyText(manageLink(o))});
     }).catch(function(e){
-      var s=card.querySelector('.s'); s.textContent=/נמחקה|לא נמצאה|אין הרשאה/.test(e.message)?'לא זמינה':'שגיאה בטעינה'; s.className='s no';
-      if(/נמחקה|לא נמצאה/.test(e.message)){var A=card.querySelector('.acts'),x=document.createElement('button');x.type='button';x.textContent='הסרה מהרשימה';x.onclick=function(){mySave(myList().filter(function(z){return z.id!==o.id}));openMine()};A.appendChild(x)}
+      var m=String(e&&e.message||e), s=card.querySelector('.s'), A=card.querySelector('.acts');
+      var legacy=!o.token||/missing/.test(m);
+      s.textContent=legacy?'פורסמה לפני העדכון, אי אפשר לנהל אותה מכאן':/נמחקה/.test(m)?'המודעה נמחקה':/לא נמצאה/.test(m)?'המודעה לא נמצאה':/הרשאה/.test(m)?'קישור הניהול לא תקין':'שגיאה בטעינה: '+m.slice(0,60);
+      s.className='s no';
+      var x=document.createElement('button');x.type='button';x.textContent='הסרה מהרשימה';x.onclick=function(){mySave(myList().filter(function(z){return z.id!==o.id}));openMine()};A.appendChild(x);
+      if(legacy){var h=document.createElement('p');h.className='hint';h.style.gridColumn='1/-1';h.textContent='כדי להוריד אותה, בקשו ממנהל הקבוצה. מודעות חדשות אפשר לנהל מכאן.';card.appendChild(h)}
     });
   });
   if(!$('myDlg').open)$('myDlg').showModal();
