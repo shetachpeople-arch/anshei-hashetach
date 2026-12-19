@@ -7,11 +7,12 @@ var KEY='gAuth', listeners=[], waiting=[], ready=false;
 
 function read(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 function gAuth(){var a=read();return a&&a.exp*1000>Date.now()+60000?a:null}
-function gSet(a){try{a?localStorage.setItem(KEY,JSON.stringify(a)):localStorage.removeItem(KEY)}catch(e){} paint(); listeners.forEach(function(f){try{f(gAuth())}catch(e){}})}
+function gSet(a){try{a?localStorage.setItem(KEY,JSON.stringify(a)):localStorage.removeItem(KEY)}catch(e){} paint(); membersGate(); listeners.forEach(function(f){try{f(gAuth())}catch(e){}})}
 function payload(t){try{var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(p))))}catch(e){return {}}}
 function onCredential(r){var p=payload(r.credential);
   gSet({t:r.credential,email:String(p.email||'').toLowerCase(),name:p.name||'',first:p.given_name||p.name||'',pic:p.picture||'',exp:p.exp});
   var d=document.getElementById('authDlg'); if(d&&d.open)d.close();
+  hello(false);
 }
 function load(cb){
   if(ready){cb();return} waiting.push(cb); if(waiting.length>1)return;
@@ -61,10 +62,30 @@ function mountChip(){
   var tg=row.querySelector('.searchtg'); if(tg)tg.insertAdjacentElement('afterend',chip); else row.appendChild(chip);
   paint();
 }
+
+// תוכן לחברים בלבד: אלמנט עם data-members מוסתר עד הכניסה, ובמקומו כרטיס כניסה
+function membersGate(){
+  [].forEach.call(document.querySelectorAll('[data-members]'),function(el){
+    var g=el.previousElementSibling&&el.previousElementSibling.classList.contains('mgate')?el.previousElementSibling:null;
+    if(!g){g=document.createElement('div');g.className='reggate locked mgate';el.parentNode.insertBefore(g,el)}
+    if(gAuth()){el.hidden=false;g.hidden=true;return}
+    el.hidden=true;g.hidden=false;
+    if(!g.firstChild){g.innerHTML='<div class="lk" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h2>התחברו כדי להמשיך</h2><p></p><div class="gb"></div><p class="sm">אין לכם חשבון Google? אפשר ליצור חשבון חינם גם עם המייל הקיים שלכם, גם באייפון.</p>';
+      g.querySelector('p').textContent=el.getAttribute('data-members')||'התוכן הזה פתוח לחברים שמתחברים עם חשבון Google.';button(g.querySelector('.gb'),{text:'continue_with'})}
+  });
+}
+// רישום משתמש וביקור (פעם ביום לכל דפדפן), בשביל הסטטיסטיקות של המנהל
+function hello(force){
+  var a=gAuth(); if(!a)return;
+  var day=new Date().toISOString().slice(0,10), k='hello:'+a.email;
+  try{if(!force&&localStorage.getItem(k)===day)return;localStorage.setItem(k,day)}catch(e){}
+  fetch(window.API_URL,{method:'POST',body:JSON.stringify({action:'hello',idToken:a.t,name:a.name||'',page:location.pathname.split('/').pop()||'index.html'})}).catch(function(){});
+}
 window.AUTH={get:gAuth,require:require,button:button,signOut:signOut,on:on,off:off,load:load};
 window.gAuth=gAuth; window.gSet=gSet; window.gButton=button;
 function start(){
   mountChip(); setTimeout(mountChip,300); // אחרי שכפתור החיפוש נוסף
+  membersGate(); hello(false);
   // מי שכבר נכנס בעבר: חידוש שקט של הכניסה כשהיא פגה
   var a=read(); if(a&&!gAuth()) load(function(){try{google.accounts.id.prompt()}catch(e){}});
 }

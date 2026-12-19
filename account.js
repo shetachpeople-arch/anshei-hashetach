@@ -20,6 +20,17 @@ function draw(a){
   box.querySelector('.pn').textContent=a.name||a.first||''; box.querySelector('.pe').textContent=a.email;
   box.querySelector('.out').onclick=function(){AUTH.signOut()};
 
+  if(a.email==='shetachpeople@gmail.com'){
+    var st=document.createElement('div');st.className='acard admin';st.innerHTML='<h2>סטטיסטיקות (מנהל)</h2><div id="stats"><p class="muted">טוען…</p></div>';
+    box.insertBefore(st,box.querySelector('.aquick').nextSibling);
+    post({action:'stats',idToken:a.t}).then(function(s){
+      var A=s.ads||{}, kp=function(n,l){return '<div class="kpi"><b>'+n+'</b><span>'+l+'</span></div>'};
+      document.getElementById('stats').innerHTML=
+        '<div class="kpis">'+kp(s.users,'משתמשים רשומים')+kp(s.newWeek,'חדשים השבוע')+kp(s.activeWeek,'פעילים השבוע')+kp(s.regs,'הרשמות לטיולים')+kp(A['מאושר']||0,'מודעות באוויר')+kp(A['ממתין']||0,'ממתינות לאישור')+'</div>'+
+        (s.trips&&s.trips.length?'<h3>הרשמות לפי טיול</h3>'+s.trips.map(function(t){return '<div class="srow"><span>'+esc(t.trip)+'</span><b>'+t.n+'</b></div>'}).join(''):'')+
+        (s.recent&&s.recent.length?'<h3>נכנסו לאחרונה</h3>'+s.recent.map(function(u){return '<div class="srow"><span>'+esc(u.name||u.email)+'<small>'+esc(u.email)+'</small></span><b>'+esc(u.last)+'</b></div>'}).join(''):'');
+    }).catch(function(e){document.getElementById('stats').innerHTML='<p class="muted">לא הצלחנו לטעון ('+esc(e.message)+')</p>'});
+  }
   post({action:'mine',idToken:a.t}).then(function(j){
     var el=document.getElementById('ads'), L=j.items||[];
     // שומרים גם במכשיר, כדי שלוח המכירות יזהה את המודעות
