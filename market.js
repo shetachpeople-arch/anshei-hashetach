@@ -273,6 +273,16 @@ $('openPost').onclick=function(){
   $('postDlg').showModal();
 };
 initForm();
+// כפתור אישור/דחייה מהמייל של המנהל: #admin=approve.מזהה.מפתח
+(function(){var m=location.hash.match(/^#admin=(approve|reject)\.([\w-]+)\.([0-9a-f]+)$/i); if(!m)return;
+  history.replaceState(null,'',location.pathname);
+  $('myH').textContent=m[1]==='approve'?'אישור מודעה':'דחיית מודעה'; $('myB').innerHTML='<div class="state">מעדכן…</div>'; $('myDlg').showModal();
+  post({action:m[1],id:m[2],k:m[3]}).then(function(j){
+    var good=j.status==='מאושר';
+    $('myB').innerHTML='<div class="ok"><b style="color:'+(good?'#2E5A2A':'#8C1D18')+'">'+(good?'✓ ':'')+esc(j.msg||'עודכן')+'</b></div>'; load();
+  }).catch(function(e){$('myB').innerHTML='<div class="ok"><b style="color:#8C1D18">לא הצלחנו לעדכן</b>'+esc(e.message)+'</div>'});
+  $('myDlg').addEventListener('close',function(){$('myH').textContent='המודעות שלי'},{once:true});
+})();
 // קישור ניהול אישי: #m=מזהה.מפתח
 (function(){var m=location.hash.match(/^#m=([\w-]+)\.([0-9a-f]+)$/i);
   if(m){myAdd(m[1],m[2],'');history.replaceState(null,'',location.pathname);setTimeout(function(){openMine()},50)}
