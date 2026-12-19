@@ -165,3 +165,11 @@ main{max-width:1120px;margin:0 auto;padding:10px 16px 40px}
 .mf{flex-wrap:wrap}
 .formerr{flex:1 1 100%;margin:0;padding:10px 12px;border-radius:10px;background:#FDECEA;color:#8C1D18;font-weight:700;font-size:14px;line-height:1.5}
 dialog .toast{z-index:5}
+
+.gbar{border:1px solid var(--line);background:#FAFBF8;border-radius:12px;padding:12px;margin-bottom:12px;text-align:center}
+.gbar p{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.gbar span{font-size:14px}
+.gbar button{margin-inline-start:8px;border:0;background:none;color:var(--rust);text-decoration:underline;font-size:14px}
+.gbtn{display:flex;justify-content:center;min-height:44px}
+.ghint{margin:0 16px 12px;padding:10px 12px;border-radius:10px;background:#F3F6EF;border:1px solid var(--line);font-size:14px;text-align:center}
+.ghint span{display:block;margin-bottom:8px;color:var(--muted)}
