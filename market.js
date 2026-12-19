@@ -4,7 +4,7 @@
 (function(){
 var API='https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
 // מזהה הכניסה עם Google (Client ID). ריק = הכניסה כבויה
-var GOOGLE_CLIENT_ID='';
+var GOOGLE_CLIENT_ID='120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var BRANDS=window.MKT_BRANDS||{}, BLABEL=window.MKT_BLABEL||{};
 var CAT={utv:{n:'רכב שטח',b:'SBS'},atv:{n:'טרקטורון',b:'טרקטורון'},moto:{n:'אופנוע שטח',b:'אופנוע'},trl:{n:'נגררים'},acc:{n:'אביזרים'}};
 var AREAS=['צפון','חיפה והעמקים','מרכז','שפלה','ירושלים והסביבה','דרום','ערבה ואילת'];
