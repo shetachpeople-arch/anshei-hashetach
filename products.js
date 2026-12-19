@@ -58,7 +58,7 @@ Promise.all(cats.map(function(c){
   all.forEach(function(p){
     var a=document.importNode(p.el,true); a.removeAttribute('id'); a.dataset.cat=p.cat;
     [].forEach.call(a.querySelectorAll('img'),function(im){im.loading='lazy'});
-    var tag=document.createElement('a'); tag.className='pcat'; tag.href=p.page; tag.textContent=p.cat;
+    var tag=document.createElement('span'); tag.className='pcat'; tag.textContent=p.cat;
     var body=a.children[1]; if(body) body.insertBefore(tag,body.firstChild);
     grid.appendChild(a); enhance(a,p.page+'#'+p.el.id);
     if(names.indexOf(p.cat)<0) names.push(p.cat);

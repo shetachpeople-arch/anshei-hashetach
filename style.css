@@ -222,3 +222,6 @@ section div:has(>.route){align-self:stretch}
 #ptoast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#16241A;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}#ptoast.on{opacity:1}
 #allProducts>div{align-items:stretch!important}#allProducts>div>*{min-width:0;max-width:100%}
 #allProducts .phead{justify-content:flex-start}
+.reggate{box-sizing:border-box}
+section details{align-self:stretch;box-sizing:border-box}section details summary{text-align:right;cursor:pointer;min-height:28px}
+.termspage{max-height:none!important;overflow:visible!important;text-align:right}.termspage h3{margin:18px 0 6px}
