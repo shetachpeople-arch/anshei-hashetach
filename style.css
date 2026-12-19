@@ -200,3 +200,4 @@ section div:has(>.route){align-self:stretch}
 .srow small{display:block;color:#5A665D;font-size:12px;direction:ltr;text-align:right}
 .mgate{max-width:560px;align-self:center!important;width:100%}
 .adminlink{display:flex;align-items:center;justify-content:center;min-height:48px;margin-bottom:12px;border-radius:10px;background:#16241A;color:#fff!important;font-weight:700;text-decoration:none}
+.sign input#d{font-size:15px;outline:none;background:#EEF0EA;color:#16241A;font-weight:700;cursor:default;border-style:dashed}

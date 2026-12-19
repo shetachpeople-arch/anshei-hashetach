@@ -115,7 +115,7 @@ function fail(d,why){
 form.noValidate=true;
 function idOk(v){v=v.replace(/\D/g,'');if(v.length<5||v.length>9)return false;v=('000000000'+v).slice(-9);var s=0;for(var i=0;i<9;i++){var x=+v[i]*((i%2)+1);s+=x>9?x-9:x}return s%10===0}
 var RULES={
-  d:[function(v){return v.trim().length>1},'כתבו את שם הטיול והתאריך'],
+  d:[function(v){return v.trim().length>1},'אין כרגע טיול פתוח להרשמה'],
   n:[function(v){return v.trim().split(/\s+/).filter(function(w){return w.length>1}).length>=2},'כתבו שם מלא: שם פרטי ושם משפחה'],
   z:[idOk,'מספר תעודת הזהות לא תקין. בדקו את הספרות (כולל ספרת ביקורת)'],
   t:[function(v){var p=v.replace(/\D/g,'').replace(/^972/,'0');return /^0\d{8,9}$/.test(p)},'מספר טלפון לא תקין. למשל: 050-1234567'],
