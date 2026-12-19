@@ -1,0 +1,45 @@
+// האזור האישי: פרטי החשבון, המודעות שלי וההרשמות שלי לטיולים
+(function(){
+var box=document.getElementById('acct');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function post(d){return fetch(API_URL,{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'server');return j})}
+var ST={'ממתין':['ממתינה לאישור','wait'],'מאושר':['באוויר','live'],'נדחה':['לא אושרה','no'],'נמכר':['נמכרה','']};
+function nis(n){return Number(n).toLocaleString('he-IL')+' ₪'}
+
+function draw(a){
+  if(!a){
+    box.innerHTML='<div class="acard center"><h2>האזור האישי</h2><p>התחברו עם חשבון Google כדי לפרסם מודעות, לנהל אותן מכל מכשיר ולהירשם לטיולים.</p><div class="gb"></div></div>';
+    AUTH.button(box.querySelector('.gb')); return;
+  }
+  box.innerHTML=
+    '<div class="acard prof"><span class="pav"></span><div><b class="pn"></b><span class="pe"></span></div><button type="button" class="out">התנתקות</button></div>'+
+    '<div class="aquick"><a href="market.html#post" class="q1">＋ פרסום מודעה</a><a href="register.html" class="q2">הרשמה לטיול</a></div>'+
+    '<div class="acard"><h2>המודעות שלי</h2><div id="ads"><p class="muted">טוען…</p></div></div>'+
+    '<div class="acard"><h2>ההרשמות שלי לטיולים</h2><div id="regs"><p class="muted">טוען…</p></div></div>';
+  var av=box.querySelector('.pav'); if(a.pic){var im=document.createElement('img');im.src=a.pic;im.alt='';im.referrerPolicy='no-referrer';av.appendChild(im)}else av.textContent=(a.first||a.email).charAt(0);
+  box.querySelector('.pn').textContent=a.name||a.first||''; box.querySelector('.pe').textContent=a.email;
+  box.querySelector('.out').onclick=function(){AUTH.signOut()};
+
+  post({action:'mine',idToken:a.t}).then(function(j){
+    var el=document.getElementById('ads'), L=j.items||[];
+    // שומרים גם במכשיר, כדי שלוח המכירות יזהה את המודעות
+    try{var my=JSON.parse(localStorage.getItem('myAds')||'[]');L.forEach(function(o){if(!my.some(function(m){return m.id===o.id}))my.unshift(o)});localStorage.setItem('myAds',JSON.stringify(my))}catch(e){}
+    if(!L.length){el.innerHTML='<p class="muted">עדיין לא פרסמתם מודעות.</p>';return}
+    el.innerHTML='';
+    L.forEach(function(o){
+      var row=document.createElement('div');row.className='arow';row.innerHTML='<div><b></b><span class="s">…</span></div>';
+      row.querySelector('b').textContent=o.t; el.appendChild(row);
+      post({action:'get',id:o.id,token:o.token}).then(function(g){var it=g.item,st=ST[it.status]||[it.status,''];if(it.status==='מאושר'&&it.days>30)st=['פג תוקף',''];
+        row.querySelector('b').textContent=o.t+' · '+nis(it.price);var s=row.querySelector('.s');s.textContent=st[0];s.className='s '+st[1]}).catch(function(){row.querySelector('.s').textContent='לא זמינה'});
+    });
+    var m=document.createElement('a');m.href='market.html#mine';m.className='alink';m.textContent='לניהול המודעות (עריכה, נמכר, מחיקה) ←';el.appendChild(m);
+  }).catch(function(e){document.getElementById('ads').innerHTML='<p class="muted">'+(/להתחבר/.test(e.message)?'צריך להתחבר מחדש.':'לא הצלחנו לטעון ('+esc(e.message)+').')+'</p>'; if(/להתחבר/.test(e.message))AUTH.signOut()});
+
+  post({action:'myRegs',idToken:a.t}).then(function(j){
+    var el=document.getElementById('regs'), L=j.items||[];
+    if(!L.length){el.innerHTML='<p class="muted">עדיין לא נרשמתם לטיולים.</p>';return}
+    el.innerHTML=L.map(function(r){return '<div class="arow"><div><b>'+esc(r.trip)+'</b><span class="s live">נרשמתם ב-'+esc(r.date)+'</span></div></div>'}).join('');
+  }).catch(function(){document.getElementById('regs').innerHTML='<p class="muted">לא הצלחנו לטעון את ההרשמות.</p>'});
+}
+AUTH.on(draw); draw(AUTH.get());
+})();

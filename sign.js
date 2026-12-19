@@ -43,7 +43,7 @@ function buildPages(d){
     if(b.t==='h') {need(90); para(b.x,28,true,6)} else para(b.x,24,false,b.t==='li'?2:10,b.t==='li'?30:0)});
   need(560);
   y+=10; para('פרטי המשתתף/ת',30,true,8);
-  [['טיול',d.trip],['שם מלא',d.name],['תעודת זהות',d.id],['טלפון',d.phone],['סוג כלי',d.vehicle],['מספר רישוי',d.plate],['תאריך החתימה',d.date]].forEach(function(r){para(r[0]+': '+r[1],26,false,2)});
+  [['טיול',d.trip],['שם מלא',d.name],['מייל (מאומת דרך Google)',d.email||'—'],['תעודת זהות',d.id],['טלפון',d.phone],['סוג כלי',d.vehicle],['מספר רישוי',d.plate],['תאריך החתימה',d.date]].forEach(function(r){para(r[0]+': '+r[1],26,false,2)});
   y+=14; para('המשתתף/ת סימן/ה שקרא/ה את התקנון וההצהרה ומסכים/ה לכל תנאיהם.',24,false,10);
   para('חתימה:',28,true,6);
   g.drawImage(pad,PW-M-420,y,420,Math.round(420*pad.height/pad.width)); g.strokeStyle='#999'; g.strokeRect(PW-M-420,y,420,Math.round(420*pad.height/pad.width));
@@ -91,6 +91,24 @@ function fail(d,why){
   document.getElementById('mailbtn').onclick=function(){mailFallback(d)};
 }
 // בדיקת שדות: שדה שגוי או ריק מסומן באדום עם הסבר מתחתיו
+
+// הרשמה לטיול רק אחרי כניסה עם Google: המייל המאומת מופיע במסמך החתום ומקבל עותק
+(function(){
+  var g=document.createElement('div'); g.className='reggate'; form.parentNode.insertBefore(g,form);
+  function draw(a){
+    if(a){
+      form.hidden=false;
+      g.innerHTML='<span>נרשמים בתור <b></b></span> <button type="button">לא אתם? התנתקות</button>';
+      g.querySelector('b').textContent=a.email; g.querySelector('button').onclick=function(){AUTH.signOut()};
+      var n=document.getElementById('n'); if(n&&!n.value.trim()&&a.name)n.value=a.name;
+    }else{
+      form.hidden=true;
+      g.innerHTML='<p><b>כדי להירשם לטיול צריך להתחבר עם חשבון Google.</b><br>המייל שלכם יופיע במסמך החתום, ותקבלו אליו עותק של ההרשמה.</p><div class="gb"></div>';
+      AUTH.button(g.querySelector('.gb'));
+    }
+  }
+  AUTH.on(draw); draw(AUTH.get());
+})();
 form.noValidate=true;
 function idOk(v){v=v.replace(/\D/g,'');if(v.length<5||v.length>9)return false;v=('000000000'+v).slice(-9);var s=0;for(var i=0;i<9;i++){var x=+v[i]*((i%2)+1);s+=x>9?x-9:x}return s%10===0}
 var RULES={
@@ -125,7 +143,8 @@ form.addEventListener('submit',function(e){
   var bad=checkAll();
   if(bad.length){msg.textContent=bad.length===1?'יש שדה אחד שצריך לתקן (מסומן באדום)':'יש '+bad.length+' שדות שצריך לתקן (מסומנים באדום)';msg.style.color='#B3261E';bad[0].scrollIntoView({behavior:'smooth',block:'center'});if(bad[0].focus&&bad[0]!==pad)setTimeout(function(){bad[0].focus({preventScroll:true})},350);return}
   msg.style.color='';
-  var d={trip:val('d'),name:val('n'),id:val('z'),phone:val('t'),vehicle:val('v'),plate:val('p'),date:today};
+  var ga=window.AUTH&&AUTH.get(); if(!ga){AUTH.require('ההתחברות פגה. התחברו שוב עם Google כדי לשלוח את ההרשמה.');return}
+  var d={trip:val('d'),name:val('n'),id:val('z'),phone:val('t'),vehicle:val('v'),plate:val('p'),date:today,email:ga.email,idToken:ga.t};
   var b=document.getElementById('send'); b.disabled=true; msg.textContent='מכין את המסמך החתום...';
   (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('400 24px Heebo'),document.fonts.load('700 24px Heebo')]).catch(function(){}):Promise.resolve()).then(function(){
     pdfBytes=makePdf(buildPages(d)); d.pdf=b64(pdfBytes);
@@ -133,7 +152,7 @@ form.addEventListener('submit',function(e){
     return fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)});
   }).then(function(r){return r.json()}).then(function(j){
     if(!j.ok) throw new Error(j.error||'server');
-    form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>ההרשמה נקלטה!</h2><p>החתימה התקבלה, ועותק חתום נשלח למנהלי הקבוצה. הם יאשרו את מקומכם.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
+    form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>ההרשמה נקלטה!</h2><p>החתימה התקבלה. עותק חתום נשלח למנהלי הקבוצה ולמייל שלכם ('+d.email+'). המנהלים יאשרו את מקומכם.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
   }).catch(function(err){ fail(d,String(err&&err.message||err).slice(0,60)) });
 });
 })();

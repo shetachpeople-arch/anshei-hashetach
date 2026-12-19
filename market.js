@@ -3,8 +3,7 @@
 // מודעה מוצגת רק אחרי שמנהל משנה את הסטטוס שלה ל"מאושר".
 (function(){
 var API='https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-// מזהה הכניסה עם Google (Client ID). ריק = הכניסה כבויה
-var GOOGLE_CLIENT_ID='120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
+var GOOGLE_CLIENT_ID=true; // הכניסה מנוהלת ב-auth.js
 var BRANDS=window.MKT_BRANDS||{}, BLABEL=window.MKT_BLABEL||{};
 var CAT={utv:{n:'רכב שטח',b:'SBS'},atv:{n:'טרקטורון',b:'טרקטורון'},moto:{n:'אופנוע שטח',b:'אופנוע'},trl:{n:'נגררים'},acc:{n:'אביזרים'}};
 var AREAS=['צפון','חיפה והעמקים','מרכז','שפלה','ירושלים והסביבה','דרום','ערבה ואילת'];
@@ -122,20 +121,6 @@ function showItem(x){
 
 
 /* ---------- Google sign-in ---------- */
-function gAuth(){try{var a=JSON.parse(localStorage.getItem('gAuth')||'null');return a&&a.exp*1000>Date.now()+60000?a:null}catch(e){return null}}
-function gSet(a){try{a?localStorage.setItem('gAuth',JSON.stringify(a)):localStorage.removeItem('gAuth')}catch(e){}}
-var gisWait=[];
-function loadGIS(cb){
-  if(!GOOGLE_CLIENT_ID)return;
-  if(window.google&&google.accounts&&google.accounts.id){cb();return}
-  gisWait.push(cb); if(gisWait.length>1)return;
-  var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
-  sc.onload=function(){google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onCredential,ux_mode:'popup',cancel_on_tap_outside:true});var w=gisWait;gisWait=[];w.forEach(function(f){f()})};
-  document.head.appendChild(sc);
-}
-function jwtPayload(t){try{var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(p))))}catch(e){return {}}}
-function onCredential(r){var p=jwtPayload(r.credential);gSet({t:r.credential,email:p.email,name:p.given_name||p.name||'',exp:p.exp});syncMine(true)}
-function gButton(el){loadGIS(function(){el.textContent='';google.accounts.id.renderButton(el,{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'he'})})}
 function syncMine(open){
   var a=gAuth(); if(!a)return Promise.resolve();
   return post({action:'mine',idToken:a.t}).then(function(j){
@@ -147,7 +132,7 @@ function authBar(){
   if(!GOOGLE_CLIENT_ID)return null;
   var a=gAuth(), bar=document.createElement('div'); bar.className='gbar';
   if(a){bar.innerHTML='<span>מחוברים כ-<b></b></span><button type="button">התנתקות</button>';bar.querySelector('b').textContent=a.email;
-    bar.querySelector('button').onclick=function(){gSet(null);try{google.accounts.id.disableAutoSelect()}catch(e){}openMine()}}
+    bar.querySelector('button').onclick=function(){AUTH.signOut();openMine()}}
   else{bar.innerHTML='<p>התחברו עם Google כדי לראות ולנהל את המודעות שלכם מכל מכשיר.</p><div class="gbtn"></div>';gButton(bar.querySelector('.gbtn'))}
   return bar;
 }
@@ -215,9 +200,8 @@ function initForm(){
   var EMAP={fPrice:'ePrice',fPhone:'ePhone',fAgree:'eAgree',fBrand:'eBrand',fModel:'eBrand',fVOther:'eBrand',fName:'eName',fTrl:'eTrl'};
   function clr(e){var id=EMAP[e.target.id];if(id)$(id).classList.remove('on')}
   $('pf').oninput=clr; $('pf').onchange=clr; $('pf').onsubmit=submit;
-  if(GOOGLE_CLIENT_ID){var mf=$('pf').querySelector('.mf'),h=document.createElement('div');h.className='ghint';
-    if(gAuth()){h.textContent='המודעה תשויך לחשבון '+gAuth().email+' ותוכלו לנהל אותה מכל מכשיר.'}
-    else{h.innerHTML='<span>רוצים לנהל את המודעה מכל מכשיר? התחברו לפני השליחה:</span><div class="gbtn"></div>';gButton(h.querySelector('.gbtn'))}
+  if(gAuth()){var mf=$('pf').querySelector('.mf'),h=document.createElement('div');h.className='ghint';
+    h.textContent='המודעה תשויך לחשבון '+gAuth().email+' ותוכלו לנהל אותה מכל מכשיר דרך האזור האישי.';
     mf.parentNode.insertBefore(h,mf);}
 }
 function pickCat(c){
@@ -287,7 +271,7 @@ function submit(e){
     cond:F.c==='acc'?F.cond:'', price:$('fPrice').value.replace(/\D/g,''), area:$('fArea').value,
     desc:$('fDesc').value.trim().slice(0,1500), phone:$('fPhone').value.replace(/\D/g,''), pics:[]};
   if(edit){d.id=edit.id;d.token=edit.token;d.keep=F.keep.map(function(k){return k.id})}
-  var ga=gAuth(); if(ga)d.idToken=ga.t;
+  var ga=gAuth(); if(!ga&&!edit){AUTH.require('ההתחברות פגה. התחברו שוב כדי לשלוח את המודעה.');return} if(ga)d.idToken=ga.t;
   var t=(d.brand?d.brand+' ':'')+d.title;
   var btn=form.querySelector('[type=submit]'), lbl=btn.textContent; btn.textContent='שולח…'; form.classList.add('sending');
   Promise.all(F.pics.map(shrink)).then(function(p){d.pics=p; return post(d)}).then(function(j){
@@ -308,10 +292,14 @@ function submit(e){
     fe.textContent='השליחה נכשלה: '+m+'. נסו שוב, או שלחו צילום של ההודעה הזו למנהל הקבוצה.';
   });
 }
-$('openPost').onclick=function(){
-  if(!$('pf').querySelector('#sCat')||F.edit){openForm(null);return}
-  $('postDlg').showModal();
-};
+function startPost(){
+  AUTH.require('כדי לפרסם מודעה צריך להתחבר עם חשבון Google. כך תוכלו לנהל אותה מכל מכשיר.').then(function(){
+    if(!$('pf').querySelector('#sCat')||F.edit||!$('pf').querySelector('.ghint')){openForm(null);return}
+    $('postDlg').showModal();
+  });
+}
+$('openPost').onclick=startPost;
+AUTH.on(function(a){if(a)syncMine(false)});
 initForm();
 // כפתור אישור/דחייה מהמייל של המנהל: #admin=approve.מזהה.מפתח
 (function(){var m=location.hash.match(/^#admin=(approve|reject)\.([\w-]+)\.([0-9a-f]+)$/i); if(!m)return;
@@ -326,6 +314,8 @@ initForm();
 // קישור ניהול אישי: #m=מזהה.מפתח
 (function(){var m=location.hash.match(/^#m=([\w-]+)\.([0-9a-f]+)$/i);
   if(m){myAdd(m[1],m[2],'');history.replaceState(null,'',location.pathname);setTimeout(function(){openMine()},50)}
-  $('openMine').hidden=!myList().length&&!GOOGLE_CLIENT_ID; syncMine(false)})();
+  $('openMine').hidden=false; syncMine(false);
+  if(location.hash==='#post'){history.replaceState(null,'',location.pathname);setTimeout(startPost,100)}
+  if(location.hash==='#mine'){history.replaceState(null,'',location.pathname);setTimeout(function(){openMine()},100)}})();
 render(); load();
 })();
