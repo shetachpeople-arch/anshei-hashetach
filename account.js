@@ -15,7 +15,8 @@ function draw(a){
     '<div class="acard prof"><span class="pav"></span><div><b class="pn"></b><span class="pe"></span></div><button type="button" class="out">התנתקות</button></div>'+
     '<div class="aquick"><a href="market.html#post" class="q1">＋ פרסום מודעה</a><a href="register.html" class="q2">הרשמה לטיול</a></div>'+
     '<div class="acard"><h2>המודעות שלי</h2><div id="ads"><p class="muted">טוען…</p></div></div>'+
-    '<div class="acard"><h2>ההרשמות שלי לטיולים</h2><div id="regs"><p class="muted">טוען…</p></div></div>';
+    '<div class="acard"><h2>ההרשמות שלי לטיולים</h2><div id="regs"><p class="muted">טוען…</p></div></div>'+
+    '<div class="acard" id="histCard" hidden><h2>היסטוריית הטיולים שלי</h2><div id="hist"></div></div>';
   var av=box.querySelector('.pav'); if(a.pic){var im=document.createElement('img');im.src=a.pic;im.alt='';im.referrerPolicy='no-referrer';av.appendChild(im)}else av.textContent=(a.first||a.email).charAt(0);
   box.querySelector('.pn').textContent=a.name||a.first||''; box.querySelector('.pe').textContent=a.email;
   box.querySelector('.out').onclick=function(){AUTH.signOut()};
@@ -49,10 +50,38 @@ function draw(a){
     var m=document.createElement('a');m.href='market.html#mine';m.className='alink';m.textContent='לניהול המודעות (עריכה, נמכר, מחיקה) ←';el.appendChild(m);
   }).catch(function(e){document.getElementById('ads').innerHTML='<p class="muted">'+(/להתחבר/.test(e.message)?'צריך להתחבר מחדש.':'לא הצלחנו לטעון ('+esc(e.message)+').')+'</p>'; if(/להתחבר/.test(e.message))AUTH.signOut()});
 
+  loadRegs(a);
+}
+function regStatus(r){
+  if(r.status==='בוטל - אין מקום') return ['בוטלה · לא נמצא מקום פנוי','no'];
+  if(r.status==='בוטל ע"י המנהל') return ['ההרשמה בוטלה ע"י המנהלים','no'];
+  if(/^בוטל/.test(r.status)) return ['ביטלתם את ההרשמה','no'];
+  return ['רשומים · נרשמתם ב-'+r.date,'live'];
+}
+function loadRegs(a){
   post({action:'myRegs',idToken:a.t}).then(function(j){
     var el=document.getElementById('regs'), L=j.items||[];
-    if(!L.length){el.innerHTML='<p class="muted">עדיין לא נרשמתם לטיולים.</p>';return}
-    el.innerHTML=L.map(function(r){return '<div class="arow"><div><b>'+esc(r.trip)+'</b><span class="s live">נרשמתם ב-'+esc(r.date)+'</span></div></div>'}).join('');
+    var now=L.filter(function(r){return !r.past}), hist=L.filter(function(r){return r.past&&!/^בוטל/.test(r.status)});
+    el.innerHTML=now.length?'':'<p class="muted">אין הרשמות לטיולים קרובים.</p>';
+    now.forEach(function(r){
+      var st=regStatus(r), row=document.createElement('div'); row.className='arow';
+      row.innerHTML='<div><b></b><span class="s '+st[1]+'"></span></div>';
+      row.querySelector('b').textContent=r.trip; row.querySelector('.s').textContent=st[0];
+      if(!/^בוטל/.test(r.status)){
+        var x=document.createElement('button'); x.type='button'; x.className='rcancel'; x.textContent='ביטול הרשמה';
+        x.onclick=function(){
+          if(!x.classList.contains('sure')){x.classList.add('sure');x.textContent='לבטל? לחצו שוב';setTimeout(function(){if(x.isConnected&&!x.disabled){x.classList.remove('sure');x.textContent='ביטול הרשמה'}},4000);return}
+          x.disabled=true; x.textContent='מבטל…';
+          post({action:'cancelReg',idToken:a.t,t:r.t}).then(function(){if(window.track)track('trip_cancelled',{trip:String(r.trip).slice(0,60)});loadRegs(a)})
+          .catch(function(e){x.disabled=false;x.classList.remove('sure');x.textContent='ביטול הרשמה';alert('לא הצלחנו לבטל: '+e.message)});
+        };
+        row.appendChild(x);
+      }
+      el.appendChild(row);
+    });
+    var hc=document.getElementById('histCard'); hc.hidden=!hist.length;
+    document.getElementById('hist').innerHTML=hist.map(function(r){return '<div class="arow"><div><b>'+esc(r.trip)+'</b><span class="s">✓ השתתפתם</span></div></div>'}).join('')+
+      (hist.length?'<p class="muted hsum">'+hist.length+(hist.length===1?' טיול':' טיולים')+' עם אנשי השטח</p>':'');
   }).catch(function(){document.getElementById('regs').innerHTML='<p class="muted">לא הצלחנו לטעון את ההרשמות.</p>'});
 }
 AUTH.on(draw); draw(AUTH.get());

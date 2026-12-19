@@ -156,7 +156,7 @@ form.addEventListener('submit',function(e){
   }).then(function(r){return r.json()}).then(function(j){
     if(!j.ok) throw new Error(j.error||'server');
     if(window.track)track('trip_registered',{trip:d.trip.slice(0,60)});
-    form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>ההרשמה נקלטה!</h2><p>המנהלים יעדכנו אם יש מקום פנוי.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
+    form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>תודה, ההרשמה התקבלה!</h2><p>ההרשמה נמצאת בבדיקה של מנהלי הקבוצה. מספר המקומות בכל טיול מוגבל כדי לשמור על שיירה בטוחה ונעימה, ולכן נעדכן אתכם בהקדם לגבי אישור ההשתתפות.</p><p>אפשר לראות את ההרשמה, ואם צריך גם לבטל אותה, ב<a href="account.html">אזור האישי</a>.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
   }).catch(function(err){ fail(d,String(err&&err.message||err).slice(0,60)) });
 });
 })();

@@ -83,13 +83,49 @@ function adCard(x,mode){
 }
 function pending(){return D.pending.length?D.pending.map(function(x){return adCard(x,'pending')}).join(''):'<div class="card"><p class="empty">✓ אין מודעות שממתינות לאישור</p></div>'}
 function ads(){return D.live.length?D.live.map(function(x){return adCard(x,'live')}).join(''):'<div class="card"><p class="empty">אין מודעות באוויר</p></div>'}
+function isOff(r){return /^בוטל/.test(r.status||'')}
 function regs(){
-  var trips={}; D.regList.forEach(function(r){trips[r.trip]=1});
+  var trips={}; D.regList.forEach(function(r){if(!trips[r.trip])trips[r.trip]=0; if(!isOff(r))trips[r.trip]++});
   var L=D.regList.filter(function(r){return !tripF||r.trip===tripF});
-  return '<select class="f" id="tripF" aria-label="סינון לפי טיול"><option value="">כל הטיולים ('+D.regList.length+')</option>'+Object.keys(trips).map(function(t){return '<option'+(t===tripF?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select>'+
-    (L.length?L.map(function(r){return '<div class="card reg"><div class="row" style="border:0;padding:0 0 6px"><span><b style="font-size:16px">'+esc(r.name)+'</b><small>'+esc(r.trip)+'</small></span><small>'+esc(r.date)+'</small></div>'+
+  var act=L.filter(function(r){return !isOff(r)}).length;
+  return '<select class="f" id="tripF" aria-label="סינון לפי טיול"><option value="">כל הטיולים</option>'+Object.keys(trips).map(function(t){return '<option value="'+esc(t)+'"'+(t===tripF?' selected':'')+'>'+esc(t)+' ('+trips[t]+')</option>'}).join('')+'</select>'+
+    '<p class="upd" style="margin-top:-4px">'+act+' רשומים'+(L.length>act?' · '+(L.length-act)+' בוטלו':'')+'</p>'+
+    (L.length?L.map(function(r){var off=isOff(r);
+      return '<div class="card reg'+(off?' off':'')+'"><div class="row" style="border:0;padding:0 0 6px"><span><b style="font-size:16px">'+esc(r.name)+'</b><small>'+esc(r.trip)+'</small></span><small>'+esc(r.date)+'</small></div>'+
+      (off?'<span class="tag exp">'+esc(r.status)+'</span>':(r.past?'<span class="tag">הטיול התקיים</span>':''))+
       '<div class="m" style="font-size:13px;color:var(--muted)">'+esc(r.vehicle)+(r.plate?' · '+esc(r.plate):'')+(r.email?' · '+esc(r.email):'')+'</div>'+
-      (r.phone?'<div class="acts" style="margin-top:8px"><a class="b-g" href="tel:'+esc(r.phone)+'">התקשרות</a><a class="b-wa" href="https://wa.me/'+intl(r.phone)+'" target="_blank" rel="noopener">וואטסאפ</a></div>':'')+'</div>'}).join(''):'<div class="card"><p class="empty">אין הרשמות</p></div>');
+      '<div class="acts" style="margin-top:8px">'+(r.phone?'<a class="b-g" href="tel:'+esc(r.phone)+'">התקשרות</a><a class="b-wa" href="https://wa.me/'+intl(r.phone)+'" target="_blank" rel="noopener">וואטסאפ</a>':'')+
+      (off?'<button class="b-g" data-restore="'+r.t+'">החזרה</button>':'<button class="b-no" data-cancel="'+r.t+'">ביטול</button>')+'</div></div>'}).join(''):'<div class="card"><p class="empty">אין הרשמות</p></div>');
+}
+function regBy(t){return D.regList.filter(function(r){return String(r.t)===String(t)})[0]}
+function cancelSheet(r){
+  var w=document.createElement('div'); w.className='sheetbg';
+  w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="ביטול הרשמה"><h2>ביטול ההרשמה של '+esc(r.name)+'</h2><p class="m">'+esc(r.trip)+'</p>'+
+    '<label class="opt"><input type="radio" name="why" value="full" checked><span><b>אין מקום פנוי</b><small>הטיול מלא</small></span></label>'+
+    '<label class="opt"><input type="radio" name="why" value="cancel"><span><b>ביטול הרשמה</b><small>מכל סיבה אחרת</small></span></label>'+
+    '<label class="chk"><input type="checkbox" id="ntf"'+(r.email?' checked':' disabled')+'> לשלוח לנרשם עדכון במייל'+(r.email?'':' (אין מייל)')+'</label>'+
+    '<textarea id="note" rows="2" maxlength="600" placeholder="הודעה אישית שתתווסף למייל (לא חובה)"></textarea>'+
+    '<details><summary>איך המייל ייראה</summary><div id="pv" class="pv"></div></details>'+
+    '<div class="acts"><button class="b-no" id="go">ביטול ההרשמה</button><button class="b-g" id="cl">חזרה</button></div></div>';
+  document.body.appendChild(w);
+  var first=(r.name||'').split(' ')[0];
+  function pv(){var why=w.querySelector('[name=why]:checked').value, n=w.querySelector('#note').value.trim();
+    var m=why==='full'?['תודה רבה שנרשמת לטיול '+r.trip+', ועל הזמן שהקדשת להרשמה.','מספר המקומות בכל טיול מוגבל כדי לשמור על שיירה בטוחה ונעימה, ולצערנו הפעם כל המקומות כבר התמלאו.','אם יתפנה מקום, נחזור אליך. ונשמח מאוד לראות אותך באחד הטיולים הקרובים.']
+      :['רצינו לעדכן שההרשמה שלך לטיול '+r.trip+' בוטלה.','תודה על ההתעניינות ועל הזמן שהקדשת להרשמה. נשמח לראות אותך באחד הטיולים הבאים.'];
+    if(n)m.push('הודעה ממנהלי הקבוצה: '+n); m.push('לכל שאלה אפשר פשוט להשיב למייל הזה.');
+    w.querySelector('#pv').innerHTML='<p>שלום '+esc(first)+',</p>'+m.map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+'<p>בברכה,<br><b>צוות אנשי השטח</b></p>';
+    w.querySelector('#note').disabled=!w.querySelector('#ntf').checked;
+  }
+  [].forEach.call(w.querySelectorAll('input,textarea'),function(i){i.oninput=i.onchange=pv}); pv();
+  function close(){w.remove()}
+  w.onclick=function(e){if(e.target===w)close()}; w.querySelector('#cl').onclick=close;
+  w.querySelector('#go').onclick=function(){
+    var b=this, a=AUTH.get(); b.disabled=true; b.textContent='מבטל…';
+    var why=w.querySelector('[name=why]:checked').value, notify=w.querySelector('#ntf').checked;
+    post({action:'adminReg',idToken:a.t,t:r.t,reason:why,notify:notify,note:w.querySelector('#note').value.trim()}).then(function(j){
+      r.status=j.status; close(); draw(); toast(j.sent?'✓ ההרשמה בוטלה ונשלח עדכון לנרשם':'✓ ההרשמה בוטלה');
+    }).catch(function(e){b.disabled=false;b.textContent='ביטול ההרשמה';toast('לא הצלחנו לבטל ('+e.message+')')});
+  };
 }
 function users(){
   return '<div class="card"><h2>'+D.userList.length+' משתמשים רשומים</h2>'+(D.userList.length?D.userList.map(function(u){return '<div class="row"><span>'+esc(u.name||u.email)+'<small>'+esc(u.email)+' · נרשם '+esc(u.first)+'</small></span><small style="text-align:left">ביקור אחרון<br><b>'+esc(u.last)+'</b> · '+u.days+' ימים</small></div>'}).join(''):'<p class="empty">עדיין אין משתמשים</p>')+'</div>';
@@ -100,6 +136,12 @@ function wire(){
     setStatus(b.dataset.id,b.dataset.set,b)}});
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){TAB=b.dataset.go;draw()}});
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
+  [].forEach.call(app.querySelectorAll('[data-cancel]'),function(b){b.onclick=function(){cancelSheet(regBy(b.dataset.cancel))}});
+  [].forEach.call(app.querySelectorAll('[data-restore]'),function(b){b.onclick=function(){
+    if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='להחזיר? שוב';return}
+    var r=regBy(b.dataset.restore); b.disabled=true;
+    post({action:'adminReg',idToken:AUTH.get().t,t:r.t,reason:'restore'}).then(function(){r.status='';draw();toast('✓ ההרשמה הוחזרה')}).catch(function(e){b.disabled=false;toast('שגיאה ('+e.message+')')});
+  }});
   wireInstall();
 }
 [].forEach.call(tabs.querySelectorAll('button'),function(b){b.onclick=function(){TAB=b.dataset.t;if(D)draw()}});

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="ניהול">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=30">
 <style>
 :root{--dark:#16241A;--paper:#F1F2EC;--line:#D9DED3;--ink:#1B241E;--muted:#5A665D;--rust:#9F5724;--ok:#2E7D32;--bad:#B3261E}
 *{box-sizing:border-box}
@@ -67,6 +67,19 @@ nav.tabs .n{position:absolute;top:4px;left:calc(50% - 22px);min-width:18px;heigh
 .toast{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.on{opacity:1}
 [hidden]{display:none!important}
+.reg.off{opacity:.75}.reg .tag{margin:0 0 6px}
+.sheetbg{position:fixed;inset:0;z-index:50;background:rgba(10,20,12,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.sheet>*{flex-shrink:0}.sheet textarea{min-height:64px}.sheet h2{margin:0;font-size:18px}.sheet .m{margin:0;color:var(--muted);font-size:14px}
+.sheet .opt{display:flex;gap:10px;align-items:center;border:1.5px solid #DDE2D6;border-radius:12px;padding:10px 12px;cursor:pointer}
+.sheet .opt:has(input:checked){border-color:var(--bad);background:#FFF6F5}
+.sheet .opt span{display:flex;flex-direction:column}.sheet .opt small{color:var(--muted)}
+.sheet input[type=radio],.sheet input[type=checkbox]{width:20px;height:20px;accent-color:var(--bad);margin:0}
+.sheet .chk{display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.sheet textarea{font:inherit;font-size:15px;border:1px solid #CFD5C8;border-radius:10px;padding:8px 10px;resize:vertical}
+.sheet textarea:disabled{opacity:.5}
+.sheet summary{cursor:pointer;color:var(--muted);font-size:14px}
+.pv{background:var(--paper);border-radius:10px;padding:4px 12px;font-size:14px;line-height:1.6;margin-top:6px}
 </style>
 </head>
 <body>
@@ -87,6 +100,6 @@ nav.tabs .n{position:absolute;top:4px;left:calc(50% - 22px);min-width:18px;heigh
 </nav>
 <div class="toast" id="toast" role="status"></div>
 <script src="auth.js"></script>
-<script src="admin.js"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>
