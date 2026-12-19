@@ -1,0 +1,110 @@
+// לוח ניהול: אישור מודעות, הרשמות, משתמשים וסטטיסטיקות. כל פעולה נבדקת בשרת מול חשבון המנהל.
+(function(){
+var ADMIN='shetachpeople@gmail.com', app=document.getElementById('app'), tabs=document.getElementById('tabs');
+var D=null, TAB='home', tripF='';
+var CAT={utv:'רכב שטח',atv:'טרקטורון',moto:'אופנוע שטח',trl:'נגררים',acc:'אביזרים'};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function nis(n){return Number(n).toLocaleString('he-IL')+' ₪'}
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},2500)}
+function post(d){return fetch(API_URL,{method:'POST',body:JSON.stringify(d)}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'server');return j})}
+function intl(p){p=String(p||'').replace(/\D/g,'');return p.charAt(0)==='0'?'972'+p.slice(1):p}
+var NOIMG='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="#E4E8DE"/></svg>');
+
+function gate(msg){
+  tabs.hidden=true;
+  app.innerHTML='<div class="card gate"><h2>לוח הניהול</h2><p>'+esc(msg)+'</p><div class="gb"></div></div>';
+  AUTH.button(app.querySelector('.gb'),{text:'continue_with'});
+}
+function load(){
+  var a=AUTH.get();
+  if(!a){gate('התחברו עם חשבון המנהל כדי להמשיך.');return}
+  if(a.email!==ADMIN){gate('הלוח פתוח רק לחשבון המנהל ('+ADMIN+'). אתם מחוברים כ-'+a.email+'.');return}
+  $('refresh').classList.add('spin');
+  post({action:'adminData',idToken:a.t}).then(function(j){D=j;D.at=new Date();tabs.hidden=false;draw()})
+  .catch(function(e){ if(/להתחבר|מנהל/.test(e.message)){AUTH.signOut();return} app.innerHTML='<div class="card"><p class="empty">לא הצלחנו לטעון ('+esc(e.message)+'). נסו לרענן.</p></div>'})
+  .then(function(){$('refresh').classList.remove('spin')});
+}
+function setStatus(id,status,btn){
+  var a=AUTH.get(); if(!a)return; if(btn)btn.disabled=true;
+  post({action:'adminSet',idToken:a.t,id:id,status:status}).then(function(){
+    toast(status==='מאושר'?'✓ המודעה אושרה ועלתה ללוח':status==='נדחה'?'המודעה נדחתה':'עודכן');
+    D.pending=D.pending.filter(function(x){return x.id!==id});
+    if(status==='מאושר'){load()}else{D.live=D.live.filter(function(x){return x.id!==id});draw()}
+  }).catch(function(e){if(btn)btn.disabled=false;toast('לא הצלחנו לעדכן ('+e.message+')')});
+}
+function install(){
+  if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone)return '';
+  try{if(localStorage.getItem('adminInstallHide'))return ''}catch(e){}
+  return '<div class="inst" id="inst"><p>הוסיפו את לוח הניהול למסך הבית, ותפתחו אותו כמו אפליקציה.</p><button type="button" id="instBtn">הוספה</button><button type="button" class="x" id="instX" aria-label="סגירה">✕</button></div>';
+}
+var deferred=null; window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
+function wireInstall(){
+  if(!$('instBtn'))return;
+  $('instX').onclick=function(){try{localStorage.setItem('adminInstallHide','1')}catch(e){}$('inst').remove()};
+  $('instBtn').onclick=function(){
+    if(deferred){deferred.prompt();deferred=null;return}
+    var ios=/iphone|ipad/i.test(navigator.userAgent);
+    alertBox(ios?'באייפון: לחצו על כפתור השיתוף (ריבוע עם חץ) בספארי ← "הוספה למסך הבית".':'בכרום: לחצו על שלוש הנקודות למעלה ← "הוספה למסך הבית" (או "התקנת אפליקציה").');
+  };
+}
+function alertBox(t){var i=$('inst');if(i)i.querySelector('p').textContent=t}
+
+function draw(){
+  [].forEach.call(tabs.querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(b.dataset.t===TAB))});
+  var pn=$('pn'); pn.textContent=D.pending.length; pn.hidden=!D.pending.length;
+  var h='<p class="upd">עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</p>';
+  if(TAB==='home') h+=install()+home();
+  if(TAB==='pending') h+=pending();
+  if(TAB==='ads') h+=ads();
+  if(TAB==='regs') h+=regs();
+  if(TAB==='users') h+=users();
+  app.innerHTML=h; wire(); window.scrollTo(0,0);
+}
+function kpi(n,l,t,hot){return '<button type="button" class="kpi'+(hot?' hot':'')+'" data-go="'+(t||'')+'"><b>'+n+'</b><span>'+l+'</span></button>'}
+function home(){
+  var A=D.ads||{}, K={buy_click:'לחיצות "לקנייה"',seller_whatsapp:'פניות למוכרים',ad_view:'צפיות במודעות',share_ad:'שיתופי מודעות'}, cl='';
+  Object.keys(K).forEach(function(k){var r=(D.clicks||[]).filter(function(x){return x.kind===k}).slice(0,6); if(r.length)cl+='<h2 style="margin-top:6px">'+K[k]+'</h2>'+r.map(function(x){return '<div class="row"><span>'+esc(x.item)+'</span><b>'+x.n+'</b></div>'}).join('')});
+  return '<div class="card"><div class="kpis">'+
+    kpi(D.pending.length,'ממתינות לאישור','pending',D.pending.length>0)+kpi(D.live.length,'מודעות באוויר','ads')+kpi(D.regs,'הרשמות לטיולים','regs')+
+    kpi(D.users,'משתמשים רשומים','users')+kpi(D.newWeek,'חדשים השבוע','users')+kpi(D.activeWeek,'פעילים השבוע','users')+'</div></div>'+
+    (D.trips&&D.trips.length?'<div class="card"><h2>הרשמות לפי טיול</h2>'+D.trips.map(function(t){return '<div class="row"><span>'+esc(t.trip)+'</span><b>'+t.n+'</b></div>'}).join('')+'</div>':'')+
+    '<div class="card">'+(cl||'<h2>לחיצות</h2><p class="empty">עדיין אין לחיצות.</p>')+'</div>';
+}
+function adCard(x,mode){
+  var specs=[CAT[x.c]||'',x.year,x.mil&&x.mil.v?Number(x.mil.v).toLocaleString('he-IL')+(x.mil.u==='h'?' שעות':' ק"מ'):'',x.cond,x.area].filter(Boolean).join(' · ');
+  var acts=mode==='pending'
+    ?'<button class="b-ok" data-set="מאושר" data-id="'+esc(x.id)+'">✓ אישור</button><button class="b-no" data-set="נדחה" data-id="'+esc(x.id)+'">✕ דחייה</button>'
+    :'<a class="b-g" href="market.html#ad='+esc(x.id)+'" target="_blank" rel="noopener">צפייה</a><button class="b-g" data-set="נמכר" data-id="'+esc(x.id)+'">נמכר</button><button class="b-no" data-set="נדחה" data-id="'+esc(x.id)+'">הורדה</button>';
+  return '<div class="card ad"><img alt="" referrerpolicy="no-referrer" src="'+esc((x.imgs&&x.imgs[0])||NOIMG)+'">'+
+    '<div><div class="t">'+esc((x.brand?x.brand+' ':'')+x.title)+(x.expired?'<span class="tag exp">פג תוקף</span>':'')+'</div><div class="p">'+nis(x.price)+'</div><div class="m">'+esc(specs)+'</div>'+
+    '<div class="m">'+esc(x.email||'')+(x.phone?' · <a href="https://wa.me/'+intl(x.phone)+'" target="_blank" rel="noopener">'+esc(x.phone)+'</a>':'')+' · לפני '+x.days+' ימים'+(x.imgs&&x.imgs.length>1?' · '+x.imgs.length+' תמונות':'')+'</div></div>'+
+    (x.d?'<p class="d">'+esc(x.d)+'</p>':'')+'<div class="acts">'+acts+'</div></div>';
+}
+function pending(){return D.pending.length?D.pending.map(function(x){return adCard(x,'pending')}).join(''):'<div class="card"><p class="empty">✓ אין מודעות שממתינות לאישור</p></div>'}
+function ads(){return D.live.length?D.live.map(function(x){return adCard(x,'live')}).join(''):'<div class="card"><p class="empty">אין מודעות באוויר</p></div>'}
+function regs(){
+  var trips={}; D.regList.forEach(function(r){trips[r.trip]=1});
+  var L=D.regList.filter(function(r){return !tripF||r.trip===tripF});
+  return '<select class="f" id="tripF" aria-label="סינון לפי טיול"><option value="">כל הטיולים ('+D.regList.length+')</option>'+Object.keys(trips).map(function(t){return '<option'+(t===tripF?' selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select>'+
+    (L.length?L.map(function(r){return '<div class="card reg"><div class="row" style="border:0;padding:0 0 6px"><span><b style="font-size:16px">'+esc(r.name)+'</b><small>'+esc(r.trip)+'</small></span><small>'+esc(r.date)+'</small></div>'+
+      '<div class="m" style="font-size:13px;color:var(--muted)">'+esc(r.vehicle)+(r.plate?' · '+esc(r.plate):'')+(r.email?' · '+esc(r.email):'')+'</div>'+
+      (r.phone?'<div class="acts" style="margin-top:8px"><a class="b-g" href="tel:'+esc(r.phone)+'">התקשרות</a><a class="b-wa" href="https://wa.me/'+intl(r.phone)+'" target="_blank" rel="noopener">וואטסאפ</a></div>':'')+'</div>'}).join(''):'<div class="card"><p class="empty">אין הרשמות</p></div>');
+}
+function users(){
+  return '<div class="card"><h2>'+D.userList.length+' משתמשים רשומים</h2>'+(D.userList.length?D.userList.map(function(u){return '<div class="row"><span>'+esc(u.name||u.email)+'<small>'+esc(u.email)+' · נרשם '+esc(u.first)+'</small></span><small style="text-align:left">ביקור אחרון<br><b>'+esc(u.last)+'</b> · '+u.days+' ימים</small></div>'}).join(''):'<p class="empty">עדיין אין משתמשים</p>')+'</div>';
+}
+function wire(){
+  [].forEach.call(app.querySelectorAll('[data-set]'),function(b){b.onclick=function(){
+    if(b.dataset.set!=='מאושר'&&!b.classList.contains('sure')){b.classList.add('sure');var t=b.textContent;b.textContent='בטוח? שוב';setTimeout(function(){if(b.isConnected){b.classList.remove('sure');b.textContent=t}},3000);return}
+    setStatus(b.dataset.id,b.dataset.set,b)}});
+  [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){TAB=b.dataset.go;draw()}});
+  if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
+  wireInstall();
+}
+[].forEach.call(tabs.querySelectorAll('button'),function(b){b.onclick=function(){TAB=b.dataset.t;if(D)draw()}});
+$('refresh').onclick=load;
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&Date.now()-D.at>60000)load()});
+AUTH.on(function(){load()});
+load();
+})();

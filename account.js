@@ -21,7 +21,7 @@ function draw(a){
   box.querySelector('.out').onclick=function(){AUTH.signOut()};
 
   if(a.email==='shetachpeople@gmail.com'){
-    var st=document.createElement('div');st.className='acard admin';st.innerHTML='<h2>סטטיסטיקות (מנהל)</h2><div id="stats"><p class="muted">טוען…</p></div>';
+    var st=document.createElement('div');st.className='acard admin';st.innerHTML='<a href="admin.html" class="adminlink">פתיחת לוח הניהול ←</a><h2>סטטיסטיקות (מנהל)</h2><div id="stats"><p class="muted">טוען…</p></div>';
     box.insertBefore(st,box.querySelector('.aquick').nextSibling);
     post({action:'stats',idToken:a.t}).then(function(s){
       var A=s.ads||{}, kp=function(n,l){return '<div class="kpi"><b>'+n+'</b><span>'+l+'</span></div>'};
