@@ -142,3 +142,8 @@ section div:has(>.route){align-self:stretch}
 .cond-links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .cond-links a{font-size:14px;padding:6px 12px;border:1px solid #CFD5C8;border-radius:999px;text-decoration:none;color:#9F5724;background:#F7F8F4}
 .cond-sos{margin:10px 0 0;font-size:13px;text-align:center;color:#46524A}
+/* mobile nav: icon above label, fits 5 items */
+@media(max-width:600px){
+  header nav a{flex-direction:column!important;gap:2px!important;font-size:12.5px;min-height:50px!important;padding:2px 4px!important;justify-content:center}
+  header nav a svg{width:20px;height:20px}
+}
