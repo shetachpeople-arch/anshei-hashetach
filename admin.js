@@ -92,12 +92,12 @@ function regGroups(){
     var n=0;x.list.forEach(function(r){r.n=isOff(r)?0:++n});x.act=n;return x});
   return G.sort(function(a,b){if(a.past!==b.past)return a.past?1:-1;return a.past?(b.end<a.end?-1:1):(a.end<b.end?-1:1)});
 }
-function regCard(r){var off=isOff(r);
-  return '<div class="card reg'+(off?' off':'')+'"><div class="row" style="border:0;padding:0 0 6px"><span style="display:flex;gap:10px;align-items:center">'+(off?'':'<i class="num">'+r.n+'</i>')+'<span><b style="font-size:16px">'+esc(r.name)+'</b><small>נרשם '+esc(r.date)+'</small></span></span></div>'+
+function regCard(r){var off=isOff(r), fl=flagOf(r.email,r.phone);
+  return '<div class="card reg'+(off?' off':'')+(fl?(fl.n>1?' flag2':' flag1'):'')+'">'+flagBadge(fl)+'<div class="row" style="border:0;padding:0 0 6px"><span style="display:flex;gap:10px;align-items:center">'+(off?'':'<i class="num">'+r.n+'</i>')+'<span><b style="font-size:16px">'+esc(r.name)+'</b><small>נרשם '+esc(r.date)+'</small></span></span></div>'+
     (off?'<span class="tag exp">'+esc(r.status)+'</span>':'')+
     '<div class="m" style="font-size:13px;color:var(--muted)">'+esc(r.vehicle)+(r.plate?' · '+esc(r.plate):'')+(r.email?' · '+esc(r.email):'')+'</div>'+
     '<div class="acts" style="margin-top:8px">'+(r.phone?'<a class="b-g" href="tel:'+esc(r.phone)+'">התקשרות</a><a class="b-wa" href="https://wa.me/'+intl(r.phone)+'" target="_blank" rel="noopener">וואטסאפ</a>':'')+
-    (off?'<button class="b-g" data-restore="'+r.t+'">החזרה</button>':(r.past?'':'<button class="b-no" data-cancel="'+r.t+'">ביטול</button>'))+'</div></div>'}
+    (off?'<button class="b-g" data-restore="'+r.t+'">החזרה</button>':(r.past?'':'<button class="b-no" data-cancel="'+r.t+'">ביטול</button>'))+'<button class="b-g bflag" data-flag="'+r.t+'" aria-label="סימון משתתף">⚑</button></div></div>'}
 function regs(){
   var G=regGroups();
   if(tripF&&!G.some(function(x){return x.trip===tripF}))tripF='';
@@ -114,6 +114,26 @@ function lockCard(){
   var closed=(D.closed||[]).indexOf(NEXT)>=0, n=D.regList.filter(function(r){return r.trip===NEXT&&!isOff(r)}).length;
   return '<div class="card lock'+(closed?' on':'')+'"><div class="lk"><span class="li">'+(closed?'🔒':'🟢')+'</span><span><small>הטיול הקרוב · '+n+' רשומים</small><b>'+esc(NEXT)+'</b><em>'+(closed?'ההרשמה נעולה, השיירה מלאה':'ההרשמה פתוחה')+'</em></span></div>'+
     '<button type="button" id="lockBtn" class="'+(closed?'b-ok':'b-no')+'">'+(closed?'פתיחת ההרשמה מחדש':'נעילת ההרשמה (השיירה מלאה)')+'</button></div>';
+}
+// סימון משתתפים שהבריזו: לפי מייל או טלפון
+function digits(p){return String(p||'').replace(/\D/g,'').slice(-9)}
+function flagOf(email,phone){var e=String(email||'').toLowerCase(),ph=digits(phone);return (D.flags||[]).filter(function(f){return (e&&f.email===e)||(ph&&f.phone===ph)})[0]||null}
+function flagBadge(fl){if(!fl)return '';return '<div class="fbadge">⚠️ הבריז '+(fl.n>1?fl.n+' פעמים':'פעם אחת')+(fl.note?' · '+esc(fl.note):'')+'</div>'}
+function flagSheet(p){
+  var fl=flagOf(p.email,p.phone)||{n:0,note:''};
+  var w=document.createElement('div'); w.className='sheetbg';
+  w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="סימון משתתף"><h2>סימון '+esc(p.name||p.email)+'</h2><p class="m">'+esc([p.email,p.phone].filter(Boolean).join(' · '))+'</p>'+
+    '<p class="m">כמה פעמים הבריז מטיול? כל הרשמה שלו תסומן בצבע בלוח, ובמייל ההרשמה יופיע סימון.</p>'+
+    '<div class="nsel">'+[0,1,2,3].map(function(n){return '<button type="button" data-n="'+n+'" class="'+(Math.min(fl.n,3)===n?'on':'')+'">'+(n===0?'ללא סימון':n===3?'3+':n)+'</button>'}).join('')+'</div>'+
+    '<textarea id="fnote" rows="2" maxlength="300" placeholder="הערה לעצמך (לא חובה), למשל: לא הגיע לטיול בצאלים">'+esc(fl.note||'')+'</textarea>'+
+    '<div class="acts"><button class="b-ok" id="fgo">שמירה</button><button class="b-g" id="fcl">חזרה</button></div></div>';
+  document.body.appendChild(w);
+  var n=fl.n>3?fl.n:Math.min(fl.n,3);
+  [].forEach.call(w.querySelectorAll('[data-n]'),function(b){b.onclick=function(){n=+b.dataset.n;[].forEach.call(w.querySelectorAll('[data-n]'),function(x){x.classList.toggle('on',x===b)})}});
+  function close(){w.remove()} w.onclick=function(e){if(e.target===w)close()}; w.querySelector('#fcl').onclick=close;
+  w.querySelector('#fgo').onclick=function(){var b=this;b.disabled=true;
+    post({action:'adminFlag',idToken:AUTH.get().t,email:p.email,phone:p.phone,name:p.name,n:n,note:w.querySelector('#fnote').value.trim()})
+    .then(function(j){D.flags=j.flags;close();draw();toast(n?'⚑ המשתתף סומן':'הסימון הוסר')}).catch(function(e){b.disabled=false;toast('לא הצלחנו לשמור ('+e.message+')')})};
 }
 function regBy(t){return D.regList.filter(function(r){return String(r.t)===String(t)})[0]}
 function cancelSheet(r){
@@ -146,7 +166,8 @@ function cancelSheet(r){
   };
 }
 function users(){
-  return '<div class="card"><h2>'+D.userList.length+' משתמשים רשומים</h2>'+(D.userList.length?D.userList.map(function(u){return '<div class="row"><span>'+esc(u.name||u.email)+'<small>'+esc(u.email)+' · נרשם '+esc(u.first)+'</small></span><small style="text-align:left">ביקור אחרון<br><b>'+esc(u.last)+'</b> · '+u.days+' ימים</small></div>'}).join(''):'<p class="empty">עדיין אין משתמשים</p>')+'</div>';
+  return '<div class="card"><h2>'+D.userList.length+' משתמשים רשומים</h2>'+(D.userList.length?D.userList.map(function(u,i){var fl=flagOf(u.email);
+    return '<div class="row'+(fl?' urow-flag':'')+'"><span>'+esc(u.name||u.email)+(fl?' <b class="fmini">⚠️ '+fl.n+'</b>':'')+'<small>'+esc(u.email)+' · נרשם '+esc(u.first)+'</small></span><span style="display:flex;align-items:center;gap:8px"><small style="text-align:left">ביקור אחרון<br><b>'+esc(u.last)+'</b> · '+u.days+' ימים</small><button type="button" class="uflag" data-uflag="'+i+'" aria-label="סימון">⚑</button></span></div>'}).join(''):'<p class="empty">עדיין אין משתמשים</p>')+'</div>';
 }
 function wire(){
   [].forEach.call(app.querySelectorAll('[data-set]'),function(b){b.onclick=function(){
@@ -154,6 +175,8 @@ function wire(){
     setStatus(b.dataset.id,b.dataset.set,b)}});
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){TAB=b.dataset.go;draw()}});
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
+  [].forEach.call(app.querySelectorAll('[data-flag]'),function(b){b.onclick=function(){flagSheet(regBy(b.dataset.flag))}});
+  [].forEach.call(app.querySelectorAll('[data-uflag]'),function(b){b.onclick=function(){var u=D.userList[+b.dataset.uflag];flagSheet({email:u.email,name:u.name})}});
   [].forEach.call(app.querySelectorAll('[data-cancel]'),function(b){b.onclick=function(){cancelSheet(regBy(b.dataset.cancel))}});
   [].forEach.call(app.querySelectorAll('[data-restore]'),function(b){b.onclick=function(){
     if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='להחזיר? שוב';return}
