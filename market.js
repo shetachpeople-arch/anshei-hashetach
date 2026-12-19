@@ -15,7 +15,7 @@ function nis(n){return Number(n).toLocaleString('he-IL')+' ₪'}
 function ago(d){return d===0?'היום':d===1?'אתמול':d<7?'לפני '+d+' ימים':d<14?'לפני שבוע':'לפני '+Math.floor(d/7)+' שבועות'}
 function mil(x){if(!x.mil||!x.mil.v)return '';return Number(x.mil.v).toLocaleString('he-IL')+(x.mil.u==='h'?' שעות מנוע':' ק"מ')}
 function title(x){return (x.brand?x.brand+' ':'')+x.title}
-function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},3000)}
+function toast(t){var e=$('toast'),host=document.querySelector('#mkt dialog[open]')||$('mkt');if(e.parentNode!==host)host.appendChild(e);e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},3000)}
 function opt(sel,list,first,labels){sel.textContent='';if(first!=null){var o=document.createElement('option');o.value='';o.textContent=first;sel.appendChild(o)}
   list.forEach(function(v){var e=document.createElement('option');e.value=v;e.textContent=(labels&&labels[v])||v;sel.appendChild(e)})}
 function press(group,btn){[].forEach.call(group.querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',String(b===btn))})}
@@ -263,7 +263,9 @@ function submit(e){
     $('cp').onclick=function(){copyText(link)}; $('goMine').onclick=function(){$('postDlg').close();openMine()};
   }).catch(function(err){
     form.classList.remove('sending'); btn.textContent=lbl;
-    toast('השליחה נכשלה ('+String(err&&err.message||err).slice(0,40)+'). נסו שוב, או פנו למנהל הקבוצה');
+    var m=String(err&&err.message||err).slice(0,160), fe=form.querySelector('.formerr');
+    if(!fe){fe=document.createElement('p');fe.className='formerr';fe.setAttribute('role','alert');btn.parentNode.insertBefore(fe,btn)}
+    fe.textContent='השליחה נכשלה: '+m+'. נסו שוב, או שלחו צילום של ההודעה הזו למנהל הקבוצה.';
   });
 }
 $('openPost').onclick=function(){

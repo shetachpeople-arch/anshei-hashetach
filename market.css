@@ -161,3 +161,7 @@ main{max-width:1120px;margin:0 auto;padding:10px 16px 40px}
 .okbtns a,.okbtns button{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:700;text-decoration:none;border:0}
 .okbtns .g{background:var(--wa);color:#fff}.okbtns .d{background:var(--dark);color:#fff}
 .pics .p.old::after{content:"קיימת";position:absolute;bottom:3px;right:3px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;padding:0 5px;border-radius:6px}
+
+.mf{flex-wrap:wrap}
+.formerr{flex:1 1 100%;margin:0;padding:10px 12px;border-radius:10px;background:#FDECEA;color:#8C1D18;font-weight:700;font-size:14px;line-height:1.5}
+dialog .toast{z-index:5}
