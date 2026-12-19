@@ -1,7 +1,7 @@
 // לוח ניהול: אישור מודעות, הרשמות, משתמשים וסטטיסטיקות. כל פעולה נבדקת בשרת מול חשבון המנהל.
 (function(){
 var ADMIN='shetachpeople@gmail.com', app=document.getElementById('app'), tabs=document.getElementById('tabs');
-var D=null, TAB='home', tripF='';
+var D=null, TAB='home', tripF='', NEXT=null;
 var CAT={utv:'רכב שטח',atv:'טרקטורון',moto:'אופנוע שטח',trl:'נגררים',acc:'אביזרים'};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -54,10 +54,10 @@ function draw(){
   [].forEach.call(tabs.querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(b.dataset.t===TAB))});
   var pn=$('pn'); pn.textContent=D.pending.length; pn.hidden=!D.pending.length;
   var h='<p class="upd">עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</p>';
-  if(TAB==='home') h+=install()+home();
+  if(TAB==='home') h+=install()+lockCard()+home();
   if(TAB==='pending') h+=pending();
   if(TAB==='ads') h+=ads();
-  if(TAB==='regs') h+=regs();
+  if(TAB==='regs') h+=lockCard()+regs();
   if(TAB==='users') h+=users();
   app.innerHTML=h; wire(); window.scrollTo(0,0);
 }
@@ -108,6 +108,13 @@ function regs(){
     return '<h2 class="tripH">'+esc(x.trip)+(x.past?' <span class="tag">התקיים</span>':'')+'<small>'+x.act+' רשומים'+(off?' · '+off+' בוטלו':'')+'</small></h2>'+
       x.list.filter(function(r){return !isOff(r)}).concat(x.list.filter(isOff)).map(regCard).join('')}).join('');
 }
+// נעילת ההרשמה לטיול הקרוב
+function lockCard(){
+  if(!NEXT) return '';
+  var closed=(D.closed||[]).indexOf(NEXT)>=0, n=D.regList.filter(function(r){return r.trip===NEXT&&!isOff(r)}).length;
+  return '<div class="card lock'+(closed?' on':'')+'"><div class="lk"><span class="li">'+(closed?'🔒':'🟢')+'</span><span><small>הטיול הקרוב · '+n+' רשומים</small><b>'+esc(NEXT)+'</b><em>'+(closed?'ההרשמה נעולה, השיירה מלאה':'ההרשמה פתוחה')+'</em></span></div>'+
+    '<button type="button" id="lockBtn" class="'+(closed?'b-ok':'b-no')+'">'+(closed?'פתיחת ההרשמה מחדש':'נעילת ההרשמה (השיירה מלאה)')+'</button></div>';
+}
 function regBy(t){return D.regList.filter(function(r){return String(r.t)===String(t)})[0]}
 function cancelSheet(r){
   var w=document.createElement('div'); w.className='sheetbg';
@@ -154,10 +161,18 @@ function wire(){
     post({action:'adminReg',idToken:AUTH.get().t,t:r.t,reason:'restore'}).then(function(){r.status='';draw();toast('✓ ההרשמה הוחזרה')}).catch(function(e){b.disabled=false;toast('שגיאה ('+e.message+')')});
   }});
   wireInstall();
+  if($('lockBtn'))$('lockBtn').onclick=function(){
+    var b=this, closed=(D.closed||[]).indexOf(NEXT)>=0;
+    if(!closed&&!b.classList.contains('sure')){b.classList.add('sure');b.textContent='לנעול? לחצו שוב';return}
+    b.disabled=true;
+    post({action:'adminLock',idToken:AUTH.get().t,trip:NEXT,closed:!closed}).then(function(j){D.closed=j.closed;draw();toast(closed?'✓ ההרשמה נפתחה':'🔒 ההרשמה ננעלה')})
+    .catch(function(e){b.disabled=false;toast('לא הצלחנו לעדכן ('+e.message+')')});
+  };
 }
 [].forEach.call(tabs.querySelectorAll('button'),function(b){b.onclick=function(){TAB=b.dataset.t;if(D)draw()}});
 $('refresh').onclick=load;
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&Date.now()-D.at>60000)load()});
+if(window.TRIPAPI)TRIPAPI.load().then(function(l){if(l.length){NEXT=TRIPAPI.label(l[0]);if(D)draw()}}).catch(function(){});
 AUTH.on(function(){load()});
 load();
 })();

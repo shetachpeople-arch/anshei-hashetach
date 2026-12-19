@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="ניהול">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 <style>
 :root{--dark:#16241A;--paper:#F1F2EC;--line:#D9DED3;--ink:#1B241E;--muted:#5A665D;--rust:#9F5724;--ok:#2E7D32;--bad:#B3261E}
 *{box-sizing:border-box}
@@ -82,6 +82,9 @@ nav.tabs .n{position:absolute;top:4px;left:calc(50% - 22px);min-width:18px;heigh
 .pv{background:var(--paper);border-radius:10px;padding:4px 12px;font-size:14px;line-height:1.6;margin-top:6px}
 .tripH{margin:14px 2px 6px;font-size:17px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.tripH small{font-weight:400;font-size:13px;color:var(--muted);flex-basis:100%}
 .num{font-style:normal;flex:none;width:30px;height:30px;border-radius:50%;background:var(--ok);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.lock{display:flex;flex-direction:column;gap:12px;border-inline-start:5px solid var(--ok)}.lock.on{border-inline-start-color:var(--bad);background:#FFF6F5}
+.lock .lk{display:flex;gap:12px;align-items:center}.lock .li{font-size:26px}.lock .lk span{display:flex;flex-direction:column}.lock small{color:var(--muted)}.lock b{font-size:16px}.lock em{font-style:normal;font-weight:700;color:var(--ok)}.lock.on em{color:var(--bad)}
+.lock button{min-height:48px;border-radius:10px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;border:0}.lock .b-no.sure{background:var(--bad);color:#fff}
 </style>
 </head>
 <body>
@@ -102,7 +105,9 @@ nav.tabs .n{position:absolute;top:4px;left:calc(50% - 22px);min-width:18px;heigh
 </nav>
 <div class="toast" id="toast" role="status"></div>
 <script src="auth.js"></script>
-<script src="admin.js?v=3"></script>
+<script src="trips.js"></script>
+<script src="calendar.js?v=4"></script>
+<script src="admin.js?v=4"></script>
 <script src="search.js"></script>
 </body>
 </html>

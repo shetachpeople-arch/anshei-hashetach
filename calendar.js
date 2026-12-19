@@ -20,12 +20,26 @@ function loadTrips(cal,dbg){
   }).catch(function(){ if(TRIPS.length) return upcoming(TRIPS); throw 0 });
 }
 
+// טיולים שההרשמה אליהם נעולה (השיירה מלאה). נקבע בלוח הניהול
+function closedList(){
+  if(!window.API_URL) return Promise.resolve([]);
+  return fetch(API_URL+'?action=regInfo&_='+Date.now()).then(function(r){return r.json()}).then(function(j){return j.closed||[]}).catch(function(){return []});
+}
+window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList};
+
 // בדף ההרשמה: רק הטיול הקרוב, בלי אפשרות לשנות
 var field=document.getElementById('d');
 if(field){
   field.readOnly=true; field.value=''; field.placeholder='טוען את הטיול הקרוב…'; field.classList.add('locked');
   loadTrips(CAL_ID).then(function(list){
-    if(list.length){field.value=label(list[0]); field.classList.remove('bad'); field.placeholder=''}
+    if(list.length){field.value=label(list[0]); field.classList.remove('bad'); field.placeholder='';
+      closedList().then(function(c){ if(c.indexOf(field.value)<0) return;
+        var n=document.createElement('div'); n.className='regfull';
+        n.innerHTML='<div class="v">🚙</div><h2>השיירה מלאה</h2><p>ההרשמה ל<b></b> נסגרה, כי כל המקומות כבר תפוסים.</p><p>מקווים לראות אתכם בטיול הבא! עדכונים על טיולים חדשים מגיעים קודם בקבוצת הוואטסאפ.</p><a href="https://chat.whatsapp.com/Cq5MzI6njIgBBiydEVZkpB" target="_blank" rel="noopener">לקבוצת הוואטסאפ</a>';
+        n.querySelector('b').textContent=field.value;
+        var f=document.getElementById('rf'); f.parentNode.insertBefore(n,f); document.body.classList.add('regclosed');
+      });
+    }
     else field.placeholder='אין כרגע טיול פתוח להרשמה';
   }).catch(function(){field.placeholder='לא הצלחנו לטעון את הטיול. נסו לרענן את הדף.'});
 }
@@ -100,6 +114,8 @@ function draw(trips){
   var go=el('a','הרשמה לטיול'); go.className='join';
   go.href='register.html';
   card.appendChild(go); box.appendChild(card);
+  closedList().then(function(c){ if(c.indexOf(label(t))<0) return;
+    var full=el('span','השיירה מלאה · ההרשמה סגורה'); full.className='join full'; go.replaceWith(full); });
 }
 function fail(){ box.textContent='לא הצלחנו לטעון את הטיולים כרגע. נסו לרענן את הדף.' }
 loadTrips(CAL, /[?&]debug=1/.test(location.search)?function(j){var pre=el('pre',(j.items||[]).map(function(e){return (e.status||'?')+' | '+(e.summary||'')+' | '+((e.start&&(e.start.date||e.start.dateTime))||'')+' | loc='+(e.location||'-')+' | '+(e.updated||'')}).join('\n')||'(אין אירועים)'); pre.style.cssText='direction:ltr;text-align:left;font-size:12px;white-space:pre-wrap;background:#fff;padding:8px;margin:8px 0'; box.parentNode.appendChild(pre)}:null).then(draw).catch(fail);

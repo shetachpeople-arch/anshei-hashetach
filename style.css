@@ -225,3 +225,8 @@ section div:has(>.route){align-self:stretch}
 .reggate{box-sizing:border-box}
 section details{align-self:stretch;box-sizing:border-box}section details summary{text-align:right;cursor:pointer;min-height:28px}
 .termspage{max-height:none!important;overflow:visible!important;text-align:right}.termspage h3{margin:18px 0 6px}
+body.regclosed #rf,body.regclosed #regIntro,body.regclosed .reggate{display:none!important}
+.regfull{align-self:stretch;box-sizing:border-box;background:#fff;border:1px solid #CFD5C8;border-radius:12px;padding:26px 18px;text-align:center}
+.regfull .v{font-size:42px;line-height:1}.regfull h2{margin:8px 0 6px}.regfull p{margin:0 0 10px;line-height:1.6}
+.regfull a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:8px;background:#1FAF55;color:#fff!important;font-weight:700;text-decoration:none;margin-top:4px}
+#nexttrip .join.full{background:#5B6660!important;cursor:default}
