@@ -203,3 +203,22 @@ section div:has(>.route){align-self:stretch}
 .sign input#d{font-size:15px;outline:none;background:#EEF0EA;color:#16241A;font-weight:700;cursor:default;border-style:dashed}
 .arow .rcancel{margin-top:8px;min-height:40px;padding:0 14px;border:1.5px solid #B3261E;background:#fff;color:#B3261E;border-radius:8px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}.arow .rcancel.sure{background:#B3261E;color:#fff}
 .hsum{margin:8px 0 0;font-weight:700}
+/* כרטיסי מוצרים */
+.pcard{cursor:pointer;transition:box-shadow .15s,transform .15s}
+.pcard:hover{box-shadow:0 6px 18px rgba(22,36,26,.12)}
+.pcard:active{transform:scale(.99)}
+.pcard.pflash{box-shadow:0 0 0 3px #9F5724,0 6px 18px rgba(22,36,26,.18)}
+.pacts{display:flex;gap:8px;margin-top:auto}
+.pacts>a{flex:1}
+.pshare{flex:none;width:52px;min-height:48px;border:1.5px solid #CFD5C8;border-radius:6px;background:#fff;color:#16241A;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pshare:active{background:#EEF0EA}
+.pcard p[style*="margin: auto 0 0"]{margin-top:auto!important}
+.pcat{align-self:flex-start;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:#EEF0EA;color:#46524A!important;text-decoration:none}
+.phead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.pcount{color:#46524A;font-size:14px}
+.pchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.pchips::-webkit-scrollbar{display:none}
+.pchip{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #CFD5C8;background:#fff;font:inherit;font-weight:700;font-size:14px;color:#16241A;cursor:pointer}
+.pchip.on{background:#16241A;border-color:#16241A;color:#fff}
+.pload{color:#46524A;margin:0}
+#ptoast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#16241A;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}#ptoast.on{opacity:1}
+#allProducts>div{align-items:stretch!important}#allProducts>div>*{min-width:0;max-width:100%}
+#allProducts .phead{justify-content:flex-start}
