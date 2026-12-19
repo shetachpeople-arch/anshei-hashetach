@@ -134,3 +134,10 @@ section div:has(>.route){align-self:stretch}
   header nav a{flex-direction:column!important;gap:2px!important;font-size:12.5px;min-height:50px!important;padding:2px 4px!important;justify-content:center}
   header nav a svg{width:20px;height:20px}
 }
+/* registration form errors */
+.sign label.bad{color:#B3261E}
+.sign input.bad{border:2px solid #B3261E!important;background:#FFF6F5!important}
+.sign canvas.bad{border-color:#B3261E!important;border-style:solid!important;background:#FFF6F5!important}
+.sign .check.bad span{color:#B3261E}
+.sign .ferr{margin:-6px 0 0!important;color:#B3261E;font-size:14px;font-weight:700;text-align:right}
+.sign .ferr::before{content:"⚠ "}

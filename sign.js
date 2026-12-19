@@ -90,9 +90,41 @@ function fail(d,why){
   document.getElementById('sharebtn').onclick=function(){sharePdf(d).catch(function(){savePdf(d)})};
   document.getElementById('mailbtn').onclick=function(){mailFallback(d)};
 }
+// בדיקת שדות: שדה שגוי או ריק מסומן באדום עם הסבר מתחתיו
+form.noValidate=true;
+function idOk(v){v=v.replace(/\D/g,'');if(v.length<5||v.length>9)return false;v=('000000000'+v).slice(-9);var s=0;for(var i=0;i<9;i++){var x=+v[i]*((i%2)+1);s+=x>9?x-9:x}return s%10===0}
+var RULES={
+  d:[function(v){return v.trim().length>1},'כתבו את שם הטיול והתאריך'],
+  n:[function(v){return v.trim().split(/\s+/).filter(function(w){return w.length>1}).length>=2},'כתבו שם מלא: שם פרטי ושם משפחה'],
+  z:[idOk,'מספר תעודת הזהות לא תקין. בדקו את הספרות (כולל ספרת ביקורת)'],
+  t:[function(v){var p=v.replace(/\D/g,'').replace(/^972/,'0');return /^0\d{8,9}$/.test(p)},'מספר טלפון לא תקין. למשל: 050-1234567'],
+  v:[function(v){return v.trim().length>1},'כתבו את סוג הכלי, למשל RZR XP 1000'],
+  p:[function(v){var p=v.replace(/[\s-]/g,'');return /^\d{5,8}$/.test(p)},'מספר רישוי לא תקין: 5 עד 8 ספרות']
+};
+function errEl(el){var box=el.closest('label')||el, e=box.nextElementSibling;
+  if(!e||!e.classList||!e.classList.contains('ferr')){e=document.createElement('p');e.className='ferr';e.id=(el.id||'pad')+'-err';e.setAttribute('role','alert');box.parentNode.insertBefore(e,box.nextSibling)}return e}
+function setErr(el,text){var e=errEl(el);e.textContent=text||'';e.hidden=!text;el.classList.toggle('bad',!!text);
+  if(el.tagName==='INPUT'){el.setAttribute('aria-invalid',text?'true':'false');if(text)el.setAttribute('aria-describedby',e.id);else el.removeAttribute('aria-describedby')}
+  var lb=el.closest('label');if(lb)lb.classList.toggle('bad',!!text)}
+function checkField(id){var el=document.getElementById(id),r=RULES[id];var ok=r[0](el.value);setErr(el,ok?'':(el.value.trim()?r[1]:'שדה חובה. '+r[1]));return ok}
+function checkAll(){
+  var bad=[];
+  Object.keys(RULES).forEach(function(id){if(!checkField(id))bad.push(document.getElementById(id))});
+  var ag=document.getElementById('agree'); setErr(ag,ag.checked?'':'צריך לסמן שקראתם ומסכימים לתקנון'); if(!ag.checked)bad.push(ag);
+  setErr(pad,signed?'':'חסרה חתימה. חתמו באצבע בתוך המסגרת'); if(!signed)bad.push(pad);
+  bad.sort(function(a,b){return a.compareDocumentPosition(b)&4?-1:1});
+  return bad;
+}
+Object.keys(RULES).forEach(function(id){var el=document.getElementById(id);
+  el.addEventListener('blur',function(){if(el.value.trim()||el.classList.contains('bad'))checkField(id)});
+  el.addEventListener('input',function(){if(el.classList.contains('bad'))checkField(id)})});
+document.getElementById('agree').addEventListener('change',function(){if(this.checked)setErr(this,'')});
+pad.addEventListener('pointerup',function(){if(signed)setErr(pad,'')});
 form.addEventListener('submit',function(e){
   e.preventDefault();
-  if(!signed){msg.textContent='חסרה חתימה';return}
+  var bad=checkAll();
+  if(bad.length){msg.textContent=bad.length===1?'יש שדה אחד שצריך לתקן (מסומן באדום)':'יש '+bad.length+' שדות שצריך לתקן (מסומנים באדום)';msg.style.color='#B3261E';bad[0].scrollIntoView({behavior:'smooth',block:'center'});if(bad[0].focus&&bad[0]!==pad)setTimeout(function(){bad[0].focus({preventScroll:true})},350);return}
+  msg.style.color='';
   var d={trip:val('d'),name:val('n'),id:val('z'),phone:val('t'),vehicle:val('v'),plate:val('p'),date:today};
   var b=document.getElementById('send'); b.disabled=true; msg.textContent='מכין את המסמך החתום...';
   (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('400 24px Heebo'),document.fonts.load('700 24px Heebo')]).catch(function(){}):Promise.resolve()).then(function(){
