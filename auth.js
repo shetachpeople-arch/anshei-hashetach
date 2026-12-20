@@ -38,7 +38,7 @@ function dlg(){
   var d=document.getElementById('authDlg'); if(d)return d;
   d=document.createElement('dialog'); d.id='authDlg'; d.className='authdlg'; d.setAttribute('aria-labelledby','authH');
   d.innerHTML='<div class="ah"><b id="authH">כניסה לאנשי השטח</b><button type="button" class="ax" aria-label="סגירה">✕</button></div>'+
-    '<div class="abody"><p class="ar"></p><div class="ab"></div><p class="an">אנחנו מקבלים מגוגל רק את השם והמייל שלכם, ולא שומרים סיסמאות. כשאתם מחוברים, נשמר אצל מנהל הקבוצה גם על אילו מוצרים ומודעות לחצתם.</p></div>';
+    '<div class="abody"><p class="ar"></p><div class="ab"></div><p class="an">אנחנו מקבלים מגוגל רק את השם והמייל שלכם, ולא שומרים סיסמאות.</p></div>';
   document.body.appendChild(d);
   d.querySelector('.ax').onclick=function(){d.close()};
   d.addEventListener('click',function(e){if(e.target===d)d.close()});
