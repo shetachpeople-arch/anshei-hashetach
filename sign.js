@@ -92,7 +92,7 @@ function fail(d,why){
 }
 // בדיקת שדות: שדה שגוי או ריק מסומן באדום עם הסבר מתחתיו
 
-// הרשמה לטיול רק אחרי כניסה עם Google: המייל המאומת מופיע במסמך החתום ומקבל עותק
+// הרשמה לטיול רק אחרי כניסה עם Google: המייל המאומת מופיע במסמך החתום
 (function(){
   var g=document.createElement('div'); g.className='reggate'; form.parentNode.insertBefore(g,form);
   var intro=document.getElementById('regIntro');
@@ -105,7 +105,7 @@ function fail(d,why){
     }else{
       form.hidden=true; if(intro)intro.hidden=true; g.className='reggate locked';
       g.innerHTML='<div class="lk" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>'+
-        '<h2>התחברו כדי להמשיך</h2><p>ההרשמה לטיולים פתוחה לחברי הקבוצה שמתחברים עם חשבון Google.<br>המייל שלכם יופיע במסמך החתום, ותקבלו אליו עותק של ההרשמה.</p><div class="gb"></div>'+
+        '<h2>התחברו כדי להמשיך</h2><p>ההרשמה לטיולים פתוחה לחברי הקבוצה שמתחברים עם חשבון Google.</p><div class="gb"></div>'+
         '<p class="sm">אין לכם חשבון Google? אפשר ליצור חשבון חינם גם עם המייל הקיים שלכם, גם באייפון.</p>';
       AUTH.button(g.querySelector('.gb'),{text:'continue_with'});
     }

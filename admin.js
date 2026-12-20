@@ -136,32 +136,29 @@ function flagSheet(p){
     .then(function(j){D.flags=j.flags;close();draw();toast(n?'⚑ המשתתף סומן':'הסימון הוסר')}).catch(function(e){b.disabled=false;toast('לא הצלחנו לשמור ('+e.message+')')})};
 }
 function regBy(t){return D.regList.filter(function(r){return String(r.t)===String(t)})[0]}
+function waText(r,why){var first=(r.name||'').split(' ')[0];
+  return why==='full'?'היי '+first+', תודה שנרשמת לטיול '+r.trip+'! הפעם השיירה כבר מלאה, אז לא נצליח לצרף אותך. אם יתפנה מקום נעדכן. מקווים לראות אותך בטיול הבא!'
+    :'היי '+first+', רק רציתי לעדכן שההרשמה שלך לטיול '+r.trip+' בוטלה. מקווים לראות אותך בטיול הבא!'}
 function cancelSheet(r){
   var w=document.createElement('div'); w.className='sheetbg';
   w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="ביטול הרשמה"><h2>ביטול ההרשמה של '+esc(r.name)+'</h2><p class="m">'+esc(r.trip)+'</p>'+
-    '<label class="opt"><input type="radio" name="why" value="full" checked><span><b>אין מקום פנוי</b><small>הטיול מלא</small></span></label>'+
+    '<label class="opt"><input type="radio" name="why" value="full" checked><span><b>אין מקום פנוי</b><small>השיירה מלאה</small></span></label>'+
     '<label class="opt"><input type="radio" name="why" value="cancel"><span><b>ביטול הרשמה</b><small>מכל סיבה אחרת</small></span></label>'+
-    '<label class="chk"><input type="checkbox" id="ntf"'+(r.email?' checked':' disabled')+'> לשלוח לנרשם עדכון במייל'+(r.email?'':' (אין מייל)')+'</label>'+
-    '<textarea id="note" rows="2" maxlength="600" placeholder="הודעה אישית שתתווסף למייל (לא חובה)"></textarea>'+
-    '<details><summary>איך המייל ייראה</summary><div id="pv" class="pv"></div></details>'+
+    '<p class="m">לנרשם לא נשלח מייל. הוא יראה באזור האישי שההרשמה בוטלה, ואם תרצה לעדכן אותו, אחרי הביטול יופיע כפתור לשליחת הודעה בוואטסאפ.</p>'+
     '<div class="acts"><button class="b-no" id="go">ביטול ההרשמה</button><button class="b-g" id="cl">חזרה</button></div></div>';
   document.body.appendChild(w);
-  var first=(r.name||'').split(' ')[0];
-  function pv(){var why=w.querySelector('[name=why]:checked').value, n=w.querySelector('#note').value.trim();
-    var m=why==='full'?['תודה שנרשמת לטיול '+r.trip+'!','הפעם השיירה כבר מלאה, אז לא נצליח לצרף אותך. אם יתפנה מקום, נעדכן אותך.','מקווים לראות אותך בטיול הבא!']
-      :['רק רצינו לעדכן שההרשמה שלך לטיול '+r.trip+' בוטלה.','מקווים לראות אותך בטיול הבא!'];
-    if(n)m.push(n); m.push('יש שאלה? אפשר פשוט לענות למייל הזה.');
-    w.querySelector('#pv').innerHTML='<p>היי '+esc(first)+',</p>'+m.map(function(p){return '<p>'+esc(p)+'</p>'}).join('')+'<p>להתראות בשטח,<br><b>אנשי השטח</b></p>';
-    w.querySelector('#note').disabled=!w.querySelector('#ntf').checked;
-  }
-  [].forEach.call(w.querySelectorAll('input,textarea'),function(i){i.oninput=i.onchange=pv}); pv();
   function close(){w.remove()}
   w.onclick=function(e){if(e.target===w)close()}; w.querySelector('#cl').onclick=close;
   w.querySelector('#go').onclick=function(){
     var b=this, a=AUTH.get(); b.disabled=true; b.textContent='מבטל…';
-    var why=w.querySelector('[name=why]:checked').value, notify=w.querySelector('#ntf').checked;
-    post({action:'adminReg',idToken:a.t,t:r.t,reason:why,notify:notify,note:w.querySelector('#note').value.trim()}).then(function(j){
-      r.status=j.status; close(); draw(); toast(j.sent?'✓ ההרשמה בוטלה ונשלח עדכון לנרשם':'✓ ההרשמה בוטלה');
+    var why=w.querySelector('[name=why]:checked').value;
+    post({action:'adminReg',idToken:a.t,t:r.t,reason:why}).then(function(j){
+      r.status=j.status; draw(); toast('✓ ההרשמה בוטלה');
+      var sh=w.querySelector('.sheet');
+      sh.innerHTML='<h2>✓ ההרשמה של '+esc(r.name)+' בוטלה</h2>'+(r.phone?'<p class="m">רוצה לעדכן אותו? זו ההודעה שתישלח מהוואטסאפ שלך, ואפשר לערוך אותה לפני השליחה:</p><textarea id="wat" rows="4">'+esc(waText(r,why))+'</textarea>'+
+        '<div class="acts"><a class="b-wa" id="wago" target="_blank" rel="noopener" href="#">שליחה בוואטסאפ</a><button class="b-g" id="cl2">סגירה</button></div>':'<div class="acts"><button class="b-g" id="cl2">סגירה</button></div>');
+      sh.querySelector('#cl2').onclick=close;
+      var wa=sh.querySelector('#wago'); if(wa) wa.onclick=function(){wa.href='https://wa.me/'+intl(r.phone)+'?text='+encodeURIComponent(sh.querySelector('#wat').value); setTimeout(close,300)};
     }).catch(function(e){b.disabled=false;b.textContent='ביטול ההרשמה';toast('לא הצלחנו לבטל ('+e.message+')')});
   };
 }
