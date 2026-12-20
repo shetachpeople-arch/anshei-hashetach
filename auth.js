@@ -13,6 +13,21 @@ function onCredential(r){var p=payload(r.credential);
   gSet({t:r.credential,email:String(p.email||'').toLowerCase(),name:p.name||'',first:p.given_name||p.name||'',pic:p.picture||'',exp:p.exp});
   var d=document.getElementById('authDlg'); if(d&&d.open)d.close();
   hello(false); if(window.track)track('login');
+  upgrade(true);
+}
+// כניסה ארוכה: מחליף את כניסת Google (תקפה שעה) בכניסה של האתר ל-90 יום, ומחדש אותה כשנשאר פחות מחודש
+var upgrading=false;
+function upgrade(force){
+  var a=gAuth(); if(!a||upgrading||!window.API_URL)return;
+  var isLong=String(a.t).indexOf('s1.')===0;
+  if(isLong&&!force&&a.exp*1000-Date.now()>30*864e5)return;
+  if(isLong&&!force){var day=new Date().toISOString().slice(0,10);try{if(localStorage.getItem('gRenew')===day)return;localStorage.setItem('gRenew',day)}catch(e){}}
+  upgrading=true;
+  fetch(window.API_URL,{method:'POST',body:JSON.stringify({action:'session',idToken:a.t})}).then(function(r){return r.json()}).then(function(j){
+    upgrading=false; if(!j||!j.ok||!j.t)return;
+    var cur=read(); if(!cur||cur.email!==a.email)return;
+    try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},cur,{t:j.t,exp:j.exp})))}catch(e){}
+  }).catch(function(){upgrading=false});
 }
 function load(cb){
   if(ready){cb();return} waiting.push(cb); if(waiting.length>1)return;
@@ -85,7 +100,7 @@ window.AUTH={get:gAuth,require:require,button:button,signOut:signOut,on:on,off:o
 window.gAuth=gAuth; window.gSet=gSet; window.gButton=button;
 function start(){
   mountChip(); setTimeout(mountChip,300); // אחרי שכפתור החיפוש נוסף
-  membersGate(); hello(false);
+  membersGate(); hello(false); upgrade(false);
   // מי שכבר נכנס בעבר: חידוש שקט של הכניסה כשהיא פגה
   var a=read(); if(a&&!gAuth()) load(function(){try{google.accounts.id.prompt()}catch(e){}});
 }
