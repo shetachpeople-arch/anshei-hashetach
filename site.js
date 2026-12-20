@@ -41,8 +41,5 @@ b.onclick=doInstall;
   bar.querySelector('.x').onclick=function(){bar.remove();try{localStorage.setItem('instbarHide',Date.now())}catch(e){}};
 })();
 foot.appendChild(b);
-var hero=document.querySelector('#top>div>div');
-if(hero){var hb=document.createElement('button'); hb.type='button'; hb.className='homeinstall'; hb.onclick=b.onclick;
-  hb.innerHTML='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>הוספה למסך הבית';
-  hero.appendChild(hb);}
+
 })();
