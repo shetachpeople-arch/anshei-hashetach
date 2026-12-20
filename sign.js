@@ -106,8 +106,18 @@ function setTermsMode(ok,info){
   }else{note.hidden=true; btn.textContent='חתימה ושליחה'}
 }
 function checkTerms(a){
-  fetch(SIGN_URL,{method:'POST',body:JSON.stringify({action:'termsStatus',idToken:a.t})}).then(function(r){return r.json()})
-  .then(function(j){setTermsMode(j&&j.ok&&j.signed,j&&j.info)}).catch(function(){setTermsMode(false)});
+  var tripNow=function(){return (document.getElementById('d')||{}).value||''};
+  var go=function(){
+    fetch(SIGN_URL,{method:'POST',body:JSON.stringify({action:'termsStatus',idToken:a.t,trip:tripNow()})}).then(function(r){return r.json()})
+    .then(function(j){setTermsMode(j&&j.ok&&j.signed,j&&j.info); if(j&&j.registered)alreadyIn()}).catch(function(){setTermsMode(false)});
+  };
+  // מחכים שהטיול הקרוב ייטען מהיומן, כדי לבדוק אם כבר נרשמו אליו
+  var tries=0; (function wait(){ if(tripNow()||tries++>20) go(); else setTimeout(wait,250) })();
+}
+// כבר רשומים לטיול הזה: במקום הטופס מציגים הודעה
+function alreadyIn(){
+  form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>אתם כבר רשומים לטיול הזה</h2><p>אין צורך להירשם שוב. אפשר לראות את ההרשמה, וגם לבטל אותה, ב<a href="account.html">אזור האישי</a>.</p><a href="index.html">חזרה לדף הבית</a></div>';
+  var i=document.getElementById('regIntro'); if(i)i.hidden=true;
 }
 // הרשמה לטיול רק אחרי כניסה עם Google: המייל המאומת מופיע במסמך החתום
 (function(){
@@ -177,6 +187,7 @@ form.addEventListener('submit',function(e){
     return fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)});
   }).then(function(r){return r.json()}).then(function(j){
     if(!j.ok) throw new Error(j.error||'server');
+    if(j.already){alreadyIn();form.scrollIntoView({behavior:'smooth',block:'center'});return}
     if(window.track)track('trip_registered',{trip:d.trip.slice(0,60)});
     form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>איזה כיף, נרשמתם!</h2>'+(TERMS_OK?'':'<p>✍️ התקנון נחתם. מעכשיו נרשמים לטיולים בלי לחתום שוב.</p>')+'<p>קיבלנו את ההרשמה. אנחנו יוצאים בשיירה קטנה ולכן המקומות מוגבלים, אז נעדכן אתכם בקרוב אם יש מקום.</p><p>את ההרשמה אפשר לראות, וגם לבטל, ב<a href="account.html">אזור האישי</a>.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
   }).catch(function(err){ fail(d,String(err&&err.message||err).slice(0,60)) });
