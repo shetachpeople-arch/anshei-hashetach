@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script src="/analytics.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>התקנת האפליקציה | אנשי השטח</title>
+<meta name="description" content="מתקינים את אפליקציית אנשי השטח לטלפון: טיולים, מסלולים, לוח מכירות והרשמה לטיולים, בלחיצה מהמסך הבית.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:site_name" content="אנשי השטח">
+<meta property="og:title" content="אפליקציית אנשי השטח 📲">
+<meta property="og:description" content="לוחצים, מתקינים, ויש לכם את הקבוצה במסך הבית: טיולים, מסלולים והרשמה לטיולים.">
+<meta property="og:url" content="https://anshei-hashetach.onrender.com/app/">
+<meta property="og:image" content="https://anshei-hashetach.onrender.com/images/share.jpg">
+<meta name="theme-color" content="#16241A">
+<link rel="manifest" href="/manifest.json?v=2">
+<link rel="icon" href="/images/icon-maskable-192.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="אנשי השטח">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Secular+One&display=swap">
+<style>
+:root{--ink:#16241A;--paper:#F1F2EC;--rust:#9F5724;--muted:#B9C2B5}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--paper);font-family:'Heebo',sans-serif}
+body{min-height:100svh;display:flex;flex-direction:column;align-items:center;padding:max(28px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));text-align:center;
+  background:radial-gradient(120% 70% at 50% 0%,#2A3E2E 0%,var(--ink) 60%)}
+main{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:14px;flex:1}
+.logo{width:150px;height:150px;border-radius:50%;box-shadow:0 10px 40px rgba(0,0,0,.45);margin-top:8px}
+h1{margin:6px 0 0;font-family:'Secular One','Heebo',sans-serif;font-weight:400;font-size:34px;line-height:1.15}
+.sub{margin:0;color:var(--muted);font-size:17px;line-height:1.55}
+.perks{list-style:none;margin:4px 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.perks li{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:6px 12px;font-size:14px}
+.btn{width:100%;min-height:58px;border:0;border-radius:14px;background:var(--rust);color:#fff;font:inherit;font-weight:800;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;box-shadow:0 6px 20px rgba(159,87,36,.35)}
+.btn:active{transform:scale(.98)}
+.btn.sec{background:transparent;border:1.5px solid rgba(241,242,236,.4);box-shadow:none;font-size:17px;min-height:50px}
+.card{width:100%;background:#fff;color:var(--ink);border-radius:16px;padding:18px 18px 8px;text-align:right}
+.card h2{margin:0 0 8px;font-size:18px;text-align:center}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E4E8DE;font-size:16px;line-height:1.4}
+.steps li:first-child{border-top:0}
+.n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ic{flex:none;width:34px;height:34px;border-radius:8px;background:#EEF0EA;display:flex;align-items:center;justify-content:center;color:#0A7AFF}
+.done{font-size:52px;line-height:1}
+.note{color:var(--muted);font-size:13px;margin:0}
+.arrow{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:34px;animation:b 1.2s infinite}
+@keyframes b{50%{transform:translate(-50%,8px)}}
+footer{margin-top:18px;margin-bottom:52px}
+footer a{color:var(--muted);font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="/images/logo-round-128.png" srcset="/images/icon-maskable-512.png 2x" alt="אנשי השטח" width="150" height="150" style="object-fit:cover">
+  <h1>אפליקציית אנשי השטח</h1>
+  <p class="sub">כל הקבוצה במסך הבית: הטיול הבא, הרשמה לטיולים, מסלולים ולוח מכירות.</p>
+  <ul class="perks"><li>📅 הטיול הבא</li><li>🗺️ מסלולים</li><li>🏷️ לוח מכירות</li><li>✍️ הרשמה</li></ul>
+
+  <!-- אנדרואיד / מחשב עם התקנה ישירה -->
+  <section id="sDirect" hidden style="width:100%;display:flex;flex-direction:column;gap:10px">
+    <button class="btn" id="installBtn" type="button"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>התקנת האפליקציה</button>
+    <p class="note">חינם, בלי חנות אפליקציות, תופס כמעט אפס מקום.</p>
+  </section>
+
+  <!-- הותקן -->
+  <section id="sDone" hidden style="width:100%;display:flex;flex-direction:column;gap:10px;align-items:center">
+    <div class="done">✅</div>
+    <h2 style="margin:0">האפליקציה הותקנה!</h2>
+    <p class="sub">האייקון של אנשי השטח מחכה לכם במסך הבית.</p>
+    <a class="btn sec" href="/">כניסה לאתר</a>
+  </section>
+
+  <!-- אייפון -->
+  <section id="sIOS" hidden style="width:100%;display:flex;flex-direction:column;gap:10px">
+    <div class="card">
+      <h2>מתקינים בשלושה צעדים</h2>
+      <ol class="steps">
+        <li><span class="n">1</span><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg></span><span>לוחצים על כפתור <b>השיתוף</b> בתחתית המסך</span></li>
+        <li><span class="n">2</span><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span><span>גוללים ובוחרים <b>"הוספה למסך הבית"</b></span></li>
+        <li><span class="n">3</span><span class="ic" style="color:var(--ink);font-weight:800;font-size:13px">הוסף</span><span>לוחצים <b>"הוסף"</b> למעלה, וזהו</span></li>
+      </ol>
+    </div>
+    <p class="note" id="iosOther" hidden>אם אין כפתור שיתוף, פתחו את הקישור ב-Safari.</p>
+    <div class="arrow" aria-hidden="true">⬇️</div>
+  </section>
+
+  <!-- אנדרואיד בלי התקנה ישירה (למשל בתוך פייסבוק/אינסטגרם) -->
+  <section id="sAndroid" hidden style="width:100%;display:flex;flex-direction:column;gap:10px">
+    <a class="btn" id="openChrome" href="#">פתיחה בכרום להתקנה</a>
+    <div class="card">
+      <h2>או ידנית מהדפדפן</h2>
+      <ol class="steps">
+        <li><span class="n">1</span><span>לוחצים על <b>⋮</b> (שלוש הנקודות) בפינת הדפדפן</span></li>
+        <li><span class="n">2</span><span>בוחרים <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b></span></li>
+        <li><span class="n">3</span><span>מאשרים, וזהו</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- מחשב -->
+  <section id="sDesktop" hidden style="width:100%;display:flex;flex-direction:column;gap:10px">
+    <div class="card"><h2>פתחו את הקישור בטלפון</h2><p style="margin:0 0 10px;text-align:center">האפליקציה מיועדת לטלפון. שלחו לעצמכם את הקישור ופתחו אותו מהנייד:<br><b dir="ltr">anshei-hashetach.onrender.com/app</b></p></div>
+  </section>
+</main>
+<footer><a href="/">או המשיכו לאתר ←</a></footer>
+<script>
+(function(){
+var ua=navigator.userAgent, $=function(i){return document.getElementById(i)};
+var ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var android=/android/i.test(ua), mobile=ios||android;
+var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+function track(n,p){try{window.track&&window.track(n,Object.assign({page:'app'},p||{}))}catch(e){}}
+function show(id){['sDirect','sDone','sIOS','sAndroid','sDesktop'].forEach(function(s){$(s).hidden=s!==id})}
+if(standalone){location.replace('/');return}
+track('app_page_view',{platform:ios?'ios':android?'android':'desktop'});
+var deferred=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;show('sDirect')});
+window.addEventListener('appinstalled',function(){show('sDone');track('app_installed')});
+$('installBtn').onclick=function(){
+  if(!deferred) return;
+  track('install_click',{where:'app_page'});
+  deferred.prompt();
+  deferred.userChoice.then(function(c){if(c.outcome==='accepted'){show('sDone');track('app_installed')}deferred=null}).catch(function(){});
+};
+if(ios){
+  show('sIOS');
+  // בתוך דפדפנים של אפליקציות (פייסבוק, אינסטגרם) אין "הוספה למסך הבית"
+  if(/FBAN|FBAV|Instagram|Line\//i.test(ua)) $('iosOther').hidden=false;
+  return;
+}
+$('openChrome').href='intent://anshei-hashetach.onrender.com/app/#Intent;scheme=https;package=com.android.chrome;end';
+// אם הדפדפן לא מציע התקנה ישירה תוך רגע, מציגים הוראות
+setTimeout(function(){ if(!deferred && $('sDone').hidden) show(android?'sAndroid':(mobile?'sAndroid':'sDesktop')) },1800);
+})();
+</script>
+</body>
+</html>
