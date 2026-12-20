@@ -14,9 +14,8 @@ var page=(location.pathname.split('/').pop()||'index.html').replace('.html','');
 window.track=function(name,params){
   params=Object.assign({page:page},params||{});
   try{gtag('event',name,params)}catch(e){}
-  if(/^(buy_click|seller_whatsapp|share_ad|ad_view)$/.test(name)&&params.item_name&&window.API_URL){
-    try{var who={}; try{var g=JSON.parse(localStorage.getItem('gAuth')||'null'); if(g&&g.t&&g.exp*1000>Date.now()) who={idToken:g.t,name:g.name||''}}catch(e){}
-      var body=JSON.stringify(Object.assign({action:'click',kind:name,item:params.item_name},who));
+  if(/^(buy_click|seller_whatsapp)$/.test(name)&&params.item_name&&window.API_URL){
+    try{var body=JSON.stringify({action:'click',kind:name,item:params.item_name});
       if(!(navigator.sendBeacon&&navigator.sendBeacon(window.API_URL,new Blob([body],{type:'text/plain'}))))fetch(window.API_URL,{method:'POST',body:body,keepalive:true}).catch(function(){})}catch(e){}
   }
 };
