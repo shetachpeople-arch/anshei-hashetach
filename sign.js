@@ -3,7 +3,7 @@
 var SIGN_URL='https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
 var MAIL='shetachpeople@gmail.com', WA='https://wa.me/972555707434';
 var form=document.getElementById('rf'), pad=document.getElementById('pad'), msg=document.getElementById('msg');
-var ctx=pad.getContext('2d'), drawing=false, signed=false;
+var ctx=pad.getContext('2d'), drawing=false, signed=false, TERMS_OK=false;
 var val=function(i){return document.getElementById(i).value.trim()};
 var today=new Date().toLocaleDateString('he-IL'); document.getElementById('today').textContent=today;
 function white(){ctx.fillStyle='#fff';ctx.fillRect(0,0,pad.width,pad.height);signed=false}
@@ -38,12 +38,13 @@ function buildPages(d){
     y+=gap}
   function need(h){if(y+h>PH-M) newPage()}
   newPage();
-  para('תקנון קבוצת "אנשי השטח" - אישור וחתימה',44,true,24);
+  para('תקנון קבוצת "אנשי השטח" - תקנון חתום',44,true,10);
+  para('חתימה חד-פעמית: התקנון תקף לכל הטיולים של הקבוצה.',24,false,20);
   termsBlocks().forEach(function(b){
     if(b.t==='h') {need(90); para(b.x,28,true,6)} else para(b.x,24,false,b.t==='li'?2:10,b.t==='li'?30:0)});
   need(560);
   y+=10; para('פרטי המשתתף/ת',30,true,8);
-  [['טיול',d.trip],['שם מלא',d.name],['מייל (מאומת דרך Google)',d.email||'—'],['תעודת זהות',d.id],['טלפון',d.phone],['סוג כלי',d.vehicle],['מספר רישוי',d.plate],['תאריך החתימה',d.date]].forEach(function(r){para(r[0]+': '+r[1],26,false,2)});
+  [['שם מלא',d.name],['מייל (מאומת דרך Google)',d.email||'—'],['תעודת זהות',d.id],['טלפון',d.phone],['סוג כלי',d.vehicle],['מספר רישוי',d.plate],['תאריך החתימה',d.date]].forEach(function(r){para(r[0]+': '+r[1],26,false,2)});
   y+=14; para('המשתתף/ת סימן/ה שקרא/ה את התקנון וההצהרה ומסכים/ה לכל תנאיהם.',24,false,10);
   para('חתימה:',28,true,6);
   g.drawImage(pad,PW-M-420,y,420,Math.round(420*pad.height/pad.width)); g.strokeStyle='#999'; g.strokeRect(PW-M-420,y,420,Math.round(420*pad.height/pad.width));
@@ -86,12 +87,28 @@ function sharePdf(d){
 // כשהשליחה האוטומטית לא עובדת: שומרים את ה-PDF החתום אצל המשתתף ופותחים לו מייל מוכן אליכם, רק צריך לצרף את הקובץ
 function fail(d,why){
   var b=document.getElementById('send'); b.disabled=false;
+  if(TERMS_OK){msg.style.color='#B3261E';msg.textContent='ההרשמה לא נשלחה'+(why?' ('+why+')':'')+'. נסו שוב בעוד רגע.';return}
   msg.innerHTML='השליחה האוטומטית לא זמינה כרגע'+(why?' ('+why+')':'')+'. כדי להשלים את ההרשמה:<br><button type="button" id="sharebtn" class="ghost">1. שמירה/שיתוף של המסמך החתום (PDF)</button><br><button type="button" id="mailbtn" class="ghost">2. פתיחת מייל לאישור (לצרף את הקובץ)</button><br>או פנו למנהל הקבוצה: <a href="'+WA+'">וואטסאפ</a>';
   document.getElementById('sharebtn').onclick=function(){sharePdf(d).catch(function(){savePdf(d)})};
   document.getElementById('mailbtn').onclick=function(){mailFallback(d)};
 }
 // בדיקת שדות: שדה שגוי או ריק מסומן באדום עם הסבר מתחתיו
 
+// התקנון נחתם פעם אחת: מי שכבר חתם רואה טופס הרשמה קצר, בלי תקנון וחתימה
+function setTermsMode(ok,info){
+  TERMS_OK=!!ok; info=info||{};
+  [].forEach.call(document.querySelectorAll('.t1'),function(el){el.hidden=TERMS_OK});
+  var note=document.getElementById('signedNote'), btn=document.getElementById('send');
+  if(TERMS_OK){
+    note.hidden=false; note.textContent='✓ כבר חתמתם על התקנון'+(info.date?' ('+info.date+')':'')+', אז לא צריך לחתום שוב. נשאר רק לאשר את הפרטים.';
+    btn.textContent='הרשמה לטיול';
+    [['n','name'],['t','phone'],['v','vehicle'],['p','plate']].forEach(function(x){var el=document.getElementById(x[0]);if(el&&!el.value.trim()&&info[x[1]])el.value=info[x[1]]});
+  }else{note.hidden=true; btn.textContent='חתימה ושליחה'}
+}
+function checkTerms(a){
+  fetch(SIGN_URL,{method:'POST',body:JSON.stringify({action:'termsStatus',idToken:a.t})}).then(function(r){return r.json()})
+  .then(function(j){setTermsMode(j&&j.ok&&j.signed,j&&j.info)}).catch(function(){setTermsMode(false)});
+}
 // הרשמה לטיול רק אחרי כניסה עם Google: המייל המאומת מופיע במסמך החתום
 (function(){
   var g=document.createElement('div'); g.className='reggate'; form.parentNode.insertBefore(g,form);
@@ -102,6 +119,7 @@ function fail(d,why){
       g.innerHTML='<span>נרשמים בתור <b></b></span> <button type="button">לא אתם? התנתקות</button>';
       g.querySelector('b').textContent=a.email; g.querySelector('button').onclick=function(){AUTH.signOut()};
       var n=document.getElementById('n'); if(n&&!n.value.trim()&&a.name)n.value=a.name;
+      checkTerms(a);
     }else{
       form.hidden=true; if(intro)intro.hidden=true; g.className='reggate locked';
       g.innerHTML='<div class="lk" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>'+
@@ -130,9 +148,11 @@ function setErr(el,text){var e=errEl(el);e.textContent=text||'';e.hidden=!text;e
 function checkField(id){var el=document.getElementById(id),r=RULES[id];var ok=r[0](el.value);setErr(el,ok?'':(el.value.trim()?r[1]:'שדה חובה. '+r[1]));return ok}
 function checkAll(){
   var bad=[];
-  Object.keys(RULES).forEach(function(id){if(!checkField(id))bad.push(document.getElementById(id))});
+  Object.keys(RULES).forEach(function(id){if(TERMS_OK&&id==='z')return;if(!checkField(id))bad.push(document.getElementById(id))});
+  if(!TERMS_OK){
   var ag=document.getElementById('agree'); setErr(ag,ag.checked?'':'צריך לסמן שקראתם ומסכימים לתקנון'); if(!ag.checked)bad.push(ag);
   setErr(pad,signed?'':'חסרה חתימה. חתמו באצבע בתוך המסגרת'); if(!signed)bad.push(pad);
+  }
   bad.sort(function(a,b){return a.compareDocumentPosition(b)&4?-1:1});
   return bad;
 }
@@ -148,15 +168,17 @@ form.addEventListener('submit',function(e){
   msg.style.color='';
   var ga=window.AUTH&&AUTH.get(); if(!ga){AUTH.require('ההתחברות פגה. התחברו שוב עם Google כדי לשלוח את ההרשמה.');return}
   var d={trip:val('d'),name:val('n'),id:val('z'),phone:val('t'),vehicle:val('v'),plate:val('p'),date:today,email:ga.email,idToken:ga.t};
-  var b=document.getElementById('send'); b.disabled=true; msg.textContent='מכין את המסמך החתום...';
-  (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('400 24px Heebo'),document.fonts.load('700 24px Heebo')]).catch(function(){}):Promise.resolve()).then(function(){
+  var b=document.getElementById('send'); b.disabled=true;
+  if(TERMS_OK){delete d.id; msg.textContent='שולח...';}else msg.textContent='מכין את המסמך החתום...';
+  (TERMS_OK?Promise.resolve('skip'):document.fonts&&document.fonts.load?Promise.all([document.fonts.load('400 24px Heebo'),document.fonts.load('700 24px Heebo')]).catch(function(){}):Promise.resolve()).then(function(x){
+    if(TERMS_OK) return fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)});
     pdfBytes=makePdf(buildPages(d)); d.pdf=b64(pdfBytes);
     msg.textContent='שולח...';
     return fetch(SIGN_URL,{method:'POST',body:JSON.stringify(d)});
   }).then(function(r){return r.json()}).then(function(j){
     if(!j.ok) throw new Error(j.error||'server');
     if(window.track)track('trip_registered',{trip:d.trip.slice(0,60)});
-    form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>איזה כיף, נרשמתם!</h2><p>קיבלנו את ההרשמה. אנחנו יוצאים בשיירה קטנה ולכן המקומות מוגבלים, אז נעדכן אתכם בקרוב אם יש מקום.</p><p>את ההרשמה אפשר לראות, וגם לבטל, ב<a href="account.html">אזור האישי</a>.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
+    form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>איזה כיף, נרשמתם!</h2>'+(TERMS_OK?'':'<p>✍️ התקנון נחתם. מעכשיו נרשמים לטיולים בלי לחתום שוב.</p>')+'<p>קיבלנו את ההרשמה. אנחנו יוצאים בשיירה קטנה ולכן המקומות מוגבלים, אז נעדכן אתכם בקרוב אם יש מקום.</p><p>את ההרשמה אפשר לראות, וגם לבטל, ב<a href="account.html">אזור האישי</a>.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
   }).catch(function(err){ fail(d,String(err&&err.message||err).slice(0,60)) });
 });
 })();

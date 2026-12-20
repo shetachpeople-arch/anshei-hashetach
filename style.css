@@ -238,3 +238,5 @@ body.regclosed #rf,body.regclosed #regIntro,body.regclosed .reggate{display:none
 .instdlg .ib{background:#fff;color:#16241A;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));text-align:center}
 .instdlg img{border-radius:50%}.instdlg h2{margin:10px 0 6px;font-size:20px}.instdlg ol{text-align:right;margin:8px 0 16px;padding-inline-start:22px;line-height:1.9;font-size:16px}
 .instdlg button{width:100%;min-height:48px;border:0;border-radius:10px;background:#16241A;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.sign .once{margin:-6px 0 0;padding:10px 12px;border-radius:8px;background:#EEF0EA;font-size:15px;line-height:1.5}
+.signednote{margin:4px 0 0;padding:12px 14px;border-radius:10px;background:#E7F3EA;color:#1E5631;font-weight:700;line-height:1.5}
