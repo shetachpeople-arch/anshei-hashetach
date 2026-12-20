@@ -19,6 +19,7 @@ function draw(a){
     '<div class="acard" id="histCard" hidden><h2>היסטוריית הטיולים שלי</h2><div id="hist"></div></div>';
   var av=box.querySelector('.pav'); if(a.pic){var im=document.createElement('img');im.src=a.pic;im.alt='';im.referrerPolicy='no-referrer';av.appendChild(im)}else av.textContent=(a.first||a.email).charAt(0);
   box.querySelector('.pn').textContent=a.name||a.first||''; box.querySelector('.pe').textContent=a.email;
+  var keep=document.createElement('small'); keep.className='pkeep'; keep.textContent=String(a.t).indexOf('s1.')===0?'החיבור שמור עד '+new Date(a.exp*1000).toLocaleDateString('he-IL'):'מחובר'; box.querySelector('.pe').after(keep);
   box.querySelector('.out').onclick=function(){AUTH.signOut()};
 
   if(a.email==='shetachpeople@gmail.com'){
