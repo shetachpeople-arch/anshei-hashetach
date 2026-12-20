@@ -128,10 +128,10 @@ function flagSheet(p){
     '<div class="nsel">'+[0,1,2,3].map(function(n){return '<button type="button" data-n="'+n+'" class="'+(Math.min(fl.n,3)===n?'on':'')+'">'+(n===0?'ללא סימון':n===3?'3+':n)+'</button>'}).join('')+'</div>'+
     '<textarea id="fnote" rows="2" maxlength="300" placeholder="הערה לעצמך (לא חובה), למשל: לא הגיע לטיול בצאלים">'+esc(fl.note||'')+'</textarea>'+
     '<div class="acts"><button class="b-ok" id="fgo">שמירה</button><button class="b-g" id="fcl">חזרה</button></div></div>';
-  document.body.appendChild(w);
+  document.body.appendChild(w); history.pushState({sheet:1},'');
   var n=fl.n>3?fl.n:Math.min(fl.n,3);
   [].forEach.call(w.querySelectorAll('[data-n]'),function(b){b.onclick=function(){n=+b.dataset.n;[].forEach.call(w.querySelectorAll('[data-n]'),function(x){x.classList.toggle('on',x===b)})}});
-  function close(){w.remove()} w.onclick=function(e){if(e.target===w)close()}; w.querySelector('#fcl').onclick=close;
+  function close(){if(history.state&&history.state.sheet)history.back();else w.remove()} w.onclick=function(e){if(e.target===w)close()}; w.querySelector('#fcl').onclick=close;
   w.querySelector('#fgo').onclick=function(){var b=this;b.disabled=true;
     post({action:'adminFlag',idToken:AUTH.get().t,email:p.email,phone:p.phone,name:p.name,n:n,note:w.querySelector('#fnote').value.trim()})
     .then(function(j){D.flags=j.flags;close();draw();toast(n?'⚑ המשתתף סומן':'הסימון הוסר')}).catch(function(e){b.disabled=false;toast('לא הצלחנו לשמור ('+e.message+')')})};
@@ -147,8 +147,8 @@ function cancelSheet(r){
     '<label class="opt"><input type="radio" name="why" value="cancel"><span><b>ביטול הרשמה</b><small>מכל סיבה אחרת</small></span></label>'+
     '<p class="m">לנרשם לא נשלח מייל. הוא יראה באזור האישי שההרשמה בוטלה, ואם תרצה לעדכן אותו, אחרי הביטול יופיע כפתור לשליחת הודעה בוואטסאפ.</p>'+
     '<div class="acts"><button class="b-no" id="go">ביטול ההרשמה</button><button class="b-g" id="cl">חזרה</button></div></div>';
-  document.body.appendChild(w);
-  function close(){w.remove()}
+  document.body.appendChild(w); history.pushState({sheet:1},'');
+  function close(){if(history.state&&history.state.sheet)history.back();else w.remove()}
   w.onclick=function(e){if(e.target===w)close()}; w.querySelector('#cl').onclick=close;
   w.querySelector('#go').onclick=function(){
     var b=this, a=AUTH.get(); b.disabled=true; b.textContent='מבטל…';
@@ -171,7 +171,7 @@ function wire(){
   [].forEach.call(app.querySelectorAll('[data-set]'),function(b){b.onclick=function(){
     if(b.dataset.set!=='מאושר'&&!b.classList.contains('sure')){b.classList.add('sure');var t=b.textContent;b.textContent='בטוח? שוב';setTimeout(function(){if(b.isConnected){b.classList.remove('sure');b.textContent=t}},3000);return}
     setStatus(b.dataset.id,b.dataset.set,b)}});
-  [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){TAB=b.dataset.go;draw()}});
+  [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){go(b.dataset.go)}});
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
   [].forEach.call(app.querySelectorAll('[data-flag]'),function(b){b.onclick=function(){flagSheet(regBy(b.dataset.flag))}});
   [].forEach.call(app.querySelectorAll('[data-uflag]'),function(b){b.onclick=function(){var u=D.userList[+b.dataset.uflag];flagSheet({email:u.email,name:u.name})}});
@@ -190,7 +190,16 @@ function wire(){
     .catch(function(e){b.disabled=false;toast('לא הצלחנו לעדכן ('+e.message+')')});
   };
 }
-[].forEach.call(tabs.querySelectorAll('button'),function(b){b.onclick=function(){TAB=b.dataset.t;if(D)draw()}});
+[].forEach.call(tabs.querySelectorAll('button'),function(b){b.onclick=function(){go(b.dataset.t)}});
+// כפתור "אחורה" בטלפון: חוזר ללשונית הקודמת / סוגר חלון פתוח, ולא יוצא מלוח הניהול
+var TABS=['home','pending','ads','regs','users'];
+function go(t){if(t===TAB)return;TAB=t;history.pushState({tab:t},'','#'+t);if(D)draw();window.scrollTo(0,0)}
+(function(){var h=location.hash.slice(1);if(TABS.indexOf(h)>=0)TAB=h;history.replaceState({tab:TAB},'',TAB==='home'?location.pathname:'#'+TAB)})();
+window.addEventListener('popstate',function(e){
+  var sh=document.querySelector('.sheetbg'); if(sh){sh.remove();return}
+  var t=(e.state&&e.state.tab)||location.hash.slice(1)||'home'; if(TABS.indexOf(t)<0)t='home';
+  TAB=t; if(D)draw(); window.scrollTo(0,0);
+});
 $('refresh').onclick=load;
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&Date.now()-D.at>60000)load()});
 if(window.TRIPAPI)TRIPAPI.load().then(function(l){if(l.length){NEXT=TRIPAPI.label(l[0]);if(D)draw()}}).catch(function(){});
