@@ -59,6 +59,7 @@ function draw(){
   if(TAB==='ads') h+=ads();
   if(TAB==='regs') h+=lockCard()+regs();
   if(TAB==='users') h+=users();
+  if(TAB==='prices') h+=pricesTab();
   app.innerHTML=h; wire(); window.scrollTo(0,0);
 }
 function kpi(n,l,t,hot){return '<button type="button" class="kpi'+(hot?' hot':'')+'" data-go="'+(t||'')+'"><b>'+n+'</b><span>'+l+'</span></button>'}
@@ -163,6 +164,32 @@ function cancelSheet(r){
     }).catch(function(e){b.disabled=false;b.textContent='ביטול ההרשמה';toast('לא הצלחנו לבטל ('+e.message+')')});
   };
 }
+// מחירי מוצרים: עריכה מהטלפון, נשמר בשרת ומוצג באתר מיד
+var PROD=null, PR=null;
+var PAGES=[['lights.html','תאורה'],['parts.html','חלקי חילוף'],['safety.html','בטיחות וחירום'],['accessories.html','אביזרים'],['cooking.html','בישול בשטח']];
+function loadProducts(){
+  if(PROD) return;
+  PROD=[];
+  Promise.all(PAGES.map(function(pg){return fetch(pg[0],{cache:'no-cache'}).then(function(r){return r.text()}).then(function(h){
+    var d=new DOMParser().parseFromString(h,'text/html');
+    return [].map.call(d.querySelectorAll('article[id]'),function(a){var b=a.querySelector('a[rel~="sponsored"]'),p=a.querySelector('p[style*="margin: auto 0 0"]'),im=a.querySelector('img');
+      return {page:pg[0],cat:pg[1],id:a.id,name:(a.querySelector('h2')||{}).textContent||'',link:b?b.getAttribute('href'):'',orig:p?p.textContent.trim():'',img:im?im.getAttribute('src'):''}}).filter(function(x){return x.link});
+  }).catch(function(){return []})}).concat(fetch(API_URL+'?action=prices').then(function(r){return r.json()}).then(function(j){PR=j.prices||{}}).catch(function(){PR={}})))
+  .then(function(L){PROD=[].concat.apply([],L.slice(0,PAGES.length)); if(TAB==='prices')draw()});
+}
+function storeOf(u){return /amazon|amzn/.test(u)?'אמזון':/aliexpress/.test(u)?'AliExpress':/ksp/.test(u)?'KSP':'חנות'}
+function pricesTab(){
+  loadProducts();
+  if(!PROD||!PROD.length||!PR) return '<div class="card"><p class="empty">טוען מוצרים…</p></div>';
+  var cat='';
+  return '<p class="upd" style="margin-top:0">משנים מחיר ולוחצים "שמירה". המחיר מתעדכן באתר מיד, בלי לחכות לאף אחד.</p>'+PROD.map(function(x,i){
+    var cur=PR[x.link]&&PR[x.link].t||x.orig, upd=PR[x.link]&&PR[x.link].u;
+    var h=(x.cat!==cat?'<h2 class="tripH">'+esc(x.cat)+'</h2>':''); cat=x.cat;
+    return h+'<div class="card prc"><div class="pt">'+(x.img?'<img src="'+esc(x.img)+'" alt="">':'')+'<span><b>'+esc(x.name)+'</b><small>'+storeOf(x.link)+(upd?' · עודכן '+esc(upd):'')+'</small></span></div>'+
+      '<div class="prow"><input type="text" data-pi="'+i+'" value="'+esc(cur)+'" aria-label="מחיר"><button type="button" class="b-ok" data-ps="'+i+'">שמירה</button></div>'+
+      '<a class="pchk" href="'+esc(x.link)+'" target="_blank" rel="noopener">בדיקת המחיר בחנות ↗</a></div>';
+  }).join('');
+}
 function users(){
   return '<div class="card"><h2>'+D.userList.length+' משתמשים רשומים</h2>'+(D.userList.length?D.userList.map(function(u,i){var fl=flagOf(u.email);
     return '<div class="row'+(fl?' urow-flag':'')+'"><span>'+esc(u.name||u.email)+(fl?' <b class="fmini">⚠️ '+fl.n+'</b>':'')+'<small>'+esc(u.email)+' · נרשם '+esc(u.first)+'</small></span><span style="display:flex;align-items:center;gap:8px"><small style="text-align:left">ביקור אחרון<br><b>'+esc(u.last)+'</b> · '+u.days+' ימים</small><button type="button" class="uflag" data-uflag="'+i+'" aria-label="סימון">⚑</button></span></div>'}).join(''):'<p class="empty">עדיין אין משתמשים</p>')+'</div>';
@@ -182,6 +209,12 @@ function wire(){
     post({action:'adminReg',idToken:AUTH.get().t,t:r.t,reason:'restore'}).then(function(){r.status='';draw();toast('✓ ההרשמה הוחזרה')}).catch(function(e){b.disabled=false;toast('שגיאה ('+e.message+')')});
   }});
   wireInstall();
+  [].forEach.call(app.querySelectorAll('[data-ps]'),function(b){b.onclick=function(){
+    var x=PROD[+b.dataset.ps], v=app.querySelector('[data-pi="'+b.dataset.ps+'"]').value.trim(); if(v===x.orig&&!PR[x.link])v='';
+    b.disabled=true; b.textContent='שומר…';
+    post({action:'adminPrice',idToken:AUTH.get().t,link:x.link,text:v===x.orig?'':v}).then(function(j){PR=j.prices;draw();toast('✓ המחיר עודכן באתר')})
+    .catch(function(e){b.disabled=false;b.textContent='שמירה';toast('לא נשמר ('+e.message+')')});
+  }});
   if($('lockBtn'))$('lockBtn').onclick=function(){
     var b=this, closed=(D.closed||[]).indexOf(NEXT)>=0;
     if(!closed&&!b.classList.contains('sure')){b.classList.add('sure');b.textContent='לנעול? לחצו שוב';return}
@@ -192,7 +225,7 @@ function wire(){
 }
 [].forEach.call(tabs.querySelectorAll('button'),function(b){b.onclick=function(){go(b.dataset.t)}});
 // כפתור "אחורה" בטלפון: חוזר ללשונית הקודמת / סוגר חלון פתוח, ולא יוצא מלוח הניהול
-var TABS=['home','pending','ads','regs','users'];
+var TABS=['home','pending','ads','regs','users','prices'];
 function go(t){if(t===TAB)return;TAB=t;history.pushState({tab:t},'','#'+t);if(D)draw();window.scrollTo(0,0)}
 (function(){var h=location.hash.slice(1);if(TABS.indexOf(h)>=0)TAB=h;history.replaceState({tab:TAB},'',TAB==='home'?location.pathname:'#'+TAB)})();
 window.addEventListener('popstate',function(e){

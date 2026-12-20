@@ -5,10 +5,15 @@ var SHARE='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fi
 function txt(el){return (el&&el.textContent||'').replace(/\s+/g,' ').trim()}
 function toast(t){var e=document.getElementById('ptoast');if(!e){e=document.createElement('div');e.id='ptoast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(function(){e.classList.remove('on')},2200)}
 
+// מחירים מעודכנים מלוח הניהול (נשמרים בגיליון), לפי קישור הקנייה
+var PRICES=null, priceWait=[];
+function priceLine(card){var b=card.querySelector('a[rel~="sponsored"]');var p=card.querySelector('p[style*="margin: auto 0 0"]');return b&&p?[b.getAttribute('href'),p]:null}
+function applyPrice(card){if(!PRICES){priceWait.push(card);return}var x=priceLine(card);if(x&&PRICES[x[0]]&&PRICES[x[0]].t)x[1].textContent=PRICES[x[0]].t}
+if(window.API_URL)fetch(API_URL+'?action=prices').then(function(r){return r.json()}).then(function(j){PRICES=j.prices||{};priceWait.splice(0).forEach(applyPrice)}).catch(function(){PRICES={};priceWait=[]});
 function enhance(card,url){
-  if(card.dataset.pc) return; card.dataset.pc='1';
+  if(card.dataset.pc) return; card.dataset.pc='1'; applyPrice(card);
   var buy=card.querySelector('a[rel~="sponsored"]'); if(!buy) return;
-  var name=txt(card.querySelector('h2')), price=txt(buy.previousElementSibling);
+  var name=txt(card.querySelector('h2'));
   card.classList.add('pcard');
   // שורת כפתורים: "לקנייה" + שיתוף
   var row=document.createElement('div'); row.className='pacts';
@@ -18,6 +23,7 @@ function enhance(card,url){
   sh.onclick=function(e){
     e.stopPropagation();
     var link=new URL(url,location.href).href;
+    var pr=card.querySelector('p[style*="margin: auto 0 0"]'), price=txt(pr);
     var text=name+(price?' · '+price:'')+'\nמצאתי באתר של אנשי השטח:';
     if(window.track) track('share_product',{item_name:name.slice(0,80)});
     if(navigator.share){navigator.share({title:name,text:text,url:link}).catch(function(){});return}
