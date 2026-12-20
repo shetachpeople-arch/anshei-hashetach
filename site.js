@@ -16,7 +16,7 @@ var b=document.createElement('button'); b.type='button'; b.className='installbtn
 var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function howTo(){
   var w=document.createElement('div'); w.className='instdlg';
-  w.innerHTML='<div class="ib" role="dialog" aria-modal="true" aria-label="הוספה למסך הבית"><img src="images/icon-192.png" alt="" width="64" height="64"><h2>אנשי השטח במסך הבית</h2>'+
+  w.innerHTML='<div class="ib" role="dialog" aria-modal="true" aria-label="הוספה למסך הבית"><img src="images/logo-round-128.png" alt="" width="72" height="72"><h2>אנשי השטח במסך הבית</h2>'+
     (ios?'<ol><li>לוחצים על כפתור השיתוף <b>⬆️</b> בתחתית הדפדפן</li><li>גוללים ובוחרים <b>"הוספה למסך הבית"</b></li><li>לוחצים <b>"הוסף"</b></li></ol>'
         :'<ol><li>לוחצים על <b>⋮</b> (שלוש הנקודות) בפינת הדפדפן</li><li>בוחרים <b>"הוספה למסך הבית"</b> או <b>"התקנת אפליקציה"</b></li><li>מאשרים</li></ol>')+
     '<button type="button">הבנתי</button></div>';
@@ -35,7 +35,7 @@ b.onclick=doInstall;
   if(!(window.matchMedia&&matchMedia('(max-width: 900px)').matches)) return;
   var hd=document.querySelector('header'); if(!hd) return;
   var bar=document.createElement('div'); bar.id='instbar';
-  bar.innerHTML='<img src="images/icon-192.png" alt="" width="36" height="36"><span><b>אנשי השטח באפליקציה</b><small>הוסיפו למסך הבית ופתחו כמו אפליקציה</small></span><button type="button" class="go">הוספה</button><button type="button" class="x" aria-label="סגירה">✕</button>';
+  bar.innerHTML='<img src="images/logo-round-128.png" alt="" width="38" height="38"><span><b>אנשי השטח באפליקציה</b><small>הוסיפו למסך הבית ופתחו כמו אפליקציה</small></span><button type="button" class="go">הוספה</button><button type="button" class="x" aria-label="סגירה">✕</button>';
   hd.parentNode.insertBefore(bar,hd);
   bar.querySelector('.go').onclick=doInstall;
   bar.querySelector('.x').onclick=function(){bar.remove();try{localStorage.setItem('instbarHide',Date.now())}catch(e){}};
