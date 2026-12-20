@@ -649,16 +649,16 @@ var DEPLOYMENT_ID = 'AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz
 function setupAutoUpdate() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'selfUpdate') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('selfUpdate').timeBased().everyMinutes(10).create();
-  return selfUpdate();
+  return selfUpdate(true);
 }
-function selfUpdate() {
+function selfUpdate(force) {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return 'busy';
   try {
     var r = UrlFetchApp.fetch(UPDATE_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
     if (r.getResponseCode() !== 200) return 'no file';
     var code = r.getContentText();
     var m = code.match(/var VERSION = '([^']+)'/);
-    if (!m || m[1] === VERSION) return 'up to date (' + VERSION + ')';
+    if (!m || (m[1] === VERSION && force !== true)) return 'up to date (' + VERSION + ')';
     // בדיקות בטיחות: הקובץ חייב להיות הסקריפט המלא, כולל מנגנון העדכון עצמו
     if (code.indexOf('function doPost') < 0 || code.indexOf('function selfUpdate') < 0 || code.length < 20000) return 'rejected';
     var id = ScriptApp.getScriptId(), base = 'https://script.googleapis.com/v1/projects/' + id;
