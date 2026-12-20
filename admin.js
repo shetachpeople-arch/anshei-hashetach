@@ -62,7 +62,7 @@ function draw(){
   app.innerHTML=h; wire(); window.scrollTo(0,0);
 }
 function kpi(n,l,t,hot){return '<button type="button" class="kpi'+(hot?' hot':'')+'" data-go="'+(t||'')+'"><b>'+n+'</b><span>'+l+'</span></button>'}
-function home(){
+function home0(){
   var A=D.ads||{}, K={buy_click:'לחיצות "לקנייה"',seller_whatsapp:'פניות למוכרים',ad_view:'צפיות במודעות',share_ad:'שיתופי מודעות'}, cl='';
   Object.keys(K).forEach(function(k){var r=(D.clicks||[]).filter(function(x){return x.kind===k}).slice(0,6); if(r.length)cl+='<h2 style="margin-top:6px">'+K[k]+'</h2>'+r.map(function(x){return '<div class="row"><span>'+esc(x.item)+'</span><b>'+x.n+'</b></div>'}).join('')});
   return '<div class="card"><div class="kpis">'+
@@ -71,6 +71,20 @@ function home(){
     (D.trips&&D.trips.length?'<div class="card"><h2>הרשמות לפי טיול</h2>'+D.trips.map(function(t){return '<div class="row"><span>'+esc(t.trip)+'</span><b>'+t.n+'</b></div>'}).join('')+'</div>':'')+
     '<div class="card">'+(cl||'<h2>לחיצות</h2><p class="empty">עדיין אין לחיצות.</p>')+'</div>';
 }
+var KIND={buy_click:'לחץ לקנייה',seller_whatsapp:'פנה למוכר',share_ad:'שיתף מודעה',ad_view:'צפה במודעה'};
+var whoF='';
+function home(){return home0()+whoClicked()}
+function whoClicked(){
+  var L=D.userClicks||[]; if(!L.length) return '<div class="card"><h2>מי לחץ</h2><p class="empty">עדיין אין לחיצות של משתמשים מחוברים.</p></div>';
+  var kinds=[].concat.apply([],[L.map(function(x){return x.kind})]).filter(function(k,i,a){return a.indexOf(k)===i});
+  var F=L.filter(function(x){return !whoF||x.kind===whoF});
+  return '<div class="card who"><h2>מי לחץ <small>'+L.length+' לחיצות אחרונות של משתמשים מחוברים</small></h2>'+
+    '<div class="wchips"><button type="button" data-wf=""'+(whoF?'':' class="on"')+'>הכול</button>'+kinds.map(function(k){return '<button type="button" data-wf="'+k+'"'+(whoF===k?' class="on"':'')+'>'+(KIND[k]||k)+'</button>'}).join('')+'</div>'+
+    '<div class="wt"><table><thead><tr><th>מי</th><th>על מה</th><th>מתי</th></tr></thead><tbody>'+
+    F.slice(0,150).map(function(x){return '<tr><td><b>'+esc(x.name||x.email.split('@')[0])+'</b><small>'+esc(x.email)+'</small></td><td>'+esc(x.item)+'<small>'+(KIND[x.kind]||x.kind)+'</small></td><td class="d">'+esc(x.date)+'</td></tr>'}).join('')+
+    '</tbody></table></div></div>';
+}
+
 function adCard(x,mode){
   var specs=[CAT[x.c]||'',x.year,x.mil&&x.mil.v?Number(x.mil.v).toLocaleString('he-IL')+(x.mil.u==='h'?' שעות':' ק"מ'):'',x.cond,x.area].filter(Boolean).join(' · ');
   var acts=mode==='pending'
@@ -181,6 +195,7 @@ function wire(){
     post({action:'adminReg',idToken:AUTH.get().t,t:r.t,reason:'restore'}).then(function(){r.status='';draw();toast('✓ ההרשמה הוחזרה')}).catch(function(e){b.disabled=false;toast('שגיאה ('+e.message+')')});
   }});
   wireInstall();
+  [].forEach.call(app.querySelectorAll('[data-wf]'),function(b){b.onclick=function(){whoF=b.dataset.wf;draw()}});
   if($('lockBtn'))$('lockBtn').onclick=function(){
     var b=this, closed=(D.closed||[]).indexOf(NEXT)>=0;
     if(!closed&&!b.classList.contains('sure')){b.classList.add('sure');b.textContent='לנעול? לחצו שוב';return}
