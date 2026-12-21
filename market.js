@@ -99,8 +99,45 @@ $('fApply').onclick=function(){S.brand=$('fBrandF').value;S.area=$('fAreaF').val
 /* ---------- detail ---------- */
 function wa(x){var p=String(x.phone||'').replace(/\D/g,''); if(p.charAt(0)==='0')p='972'+p.slice(1);
   return 'https://wa.me/'+p+'?text='+encodeURIComponent('היי, ראיתי את המודעה שלך באתר אנשי השטח: '+title(x)+' ('+nis(x.price)+')')}
+/* ---------- share card: תמונה ממותגת של המודעה לשיתוף בוואטסאפ ---------- */
+var CARD={};
+function loadImg(src){return new Promise(function(ok,no){var i=new Image();i.onload=function(){ok(i)};i.onerror=no;i.src=src})}
+function fitTxt(ctx,s,w){s=String(s||'');if(ctx.measureText(s).width<=w)return s;while(s.length>1&&ctx.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function cardFor(x){
+  if(CARD[x.id])return CARD[x.id];
+  var photo=fetch(API+'?action=adImg&id='+encodeURIComponent(x.id)).then(function(r){return r.json()})
+    .then(function(j){return j&&j.ok&&j.b64?loadImg('data:'+(j.mime||'image/jpeg')+';base64,'+j.b64):null}).catch(function(){return null});
+  var logo=loadImg('images/logo-round-128.png').catch(function(){return null});
+  var fonts=(document.fonts&&document.fonts.load)?Promise.all([document.fonts.load('800 62px Heebo'),document.fonts.load('500 34px Heebo'),document.fonts.load('700 26px Heebo')]).catch(function(){}):null;
+  return CARD[x.id]=Promise.all([photo,logo,fonts]).then(function(r){
+    var W=1200,H=630,cv=document.createElement('canvas');cv.width=W;cv.height=H;var g=cv.getContext('2d');
+    g.fillStyle='#16241A';g.fillRect(0,0,W,H);
+    var p=r[0];
+    if(p){var s=Math.max(W/p.width,H/p.height),dw=p.width*s,dh=p.height*s;g.drawImage(p,(W-dw)/2,(H-dh)*0.45,dw,dh)}
+    var gr=g.createLinearGradient(0,H*0.4,0,H);gr.addColorStop(0,'rgba(10,18,12,0)');gr.addColorStop(0.55,'rgba(10,18,12,.72)');gr.addColorStop(1,'rgba(10,18,12,.93)');
+    g.fillStyle=gr;g.fillRect(0,0,W,H);
+    g.direction='rtl';g.textAlign='right';g.textBaseline='middle';
+    // תגית מחיר
+    g.font='800 60px Heebo, Arial, sans-serif';var pr=nis(x.price),pw=g.measureText(pr).width;
+    g.fillStyle='#9F5724';rrect(g,W-48-pw-60,40,pw+60,96,48);g.fill();
+    g.fillStyle='#fff';g.fillText(pr,W-78,90);
+    // כותרת ופרטים
+    g.font='800 62px Heebo, Arial, sans-serif';g.fillStyle='#fff';g.fillText(fitTxt(g,title(x),W-280),W-56,H-160);
+    var bits=[(CAT[x.c]||{}).n,x.c==='acc'?x.cond:x.year,x.c==='acc'||x.c==='trl'?'':mil(x),x.area].filter(Boolean).join(' · ');
+    g.font='500 34px Heebo, Arial, sans-serif';g.fillStyle='#E8ECE4';g.fillText(fitTxt(g,bits,W-280),W-56,H-88);
+    // לוגו וכתובת
+    if(r[1])g.drawImage(r[1],48,H-168,112,112);
+    g.textAlign='left';g.direction='ltr';
+    g.font='800 30px Heebo, Arial, sans-serif';g.fillStyle='#fff';g.fillText('אנשי השטח',176,H-128);
+    g.font='700 22px Heebo, Arial, sans-serif';g.fillStyle='#E8B574';g.fillText('anshei-hashetach.onrender.com',176,H-88);
+    return new Promise(function(ok){cv.toBlob(function(b){ok(b?new File([b],'ad-'+x.id+'.jpg',{type:'image/jpeg'}):null)},'image/jpeg',0.88)});
+  }).catch(function(){delete CARD[x.id];return null});
+}
+function canFiles(){try{return !!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}))}catch(e){return false}}
 function showItem(x){
   if(window.track)track('ad_view',{item_name:title(x),category:x.c});
+  var cardP=canFiles()?cardFor(x):null;
   var c=x.c;
   var rows=c==='acc'?[['קטגוריה',CAT[c].n],['מצב',x.cond||'לא צוין'],['אזור',x.area],['פורסם',ago(x.days)]]
     :c==='trl'?[['קטגוריה',CAT[c].n],['שנת ייצור',x.year||'לא צוין'],['אזור',x.area],['פורסם',ago(x.days)]]
@@ -117,8 +154,18 @@ function showItem(x){
   $('dWa').onclick=function(){window.open(wa(x),'_blank','noopener')};
   $('dShare').onclick=function(){
     var url=location.origin+location.pathname+'#ad='+x.id, txt=title(x)+' · '+nis(x.price)+' – בלוח המכירות של אנשי השטח';
-    if(navigator.share){navigator.share({title:title(x),text:txt,url:url}).catch(function(){});return}
-    window.open('https://wa.me/?text='+encodeURIComponent(txt+'\n'+url),'_blank','noopener');
+    function linkShare(){
+      if(navigator.share){navigator.share({title:title(x),text:txt,url:url}).catch(function(){});return}
+      window.open('https://wa.me/?text='+encodeURIComponent(txt+'\n'+url),'_blank','noopener');
+    }
+    if(!cardP){linkShare();return}
+    var btn=this; btn.disabled=true; toast('מכינים תמונה לשיתוף…');
+    // מחכים לתמונה עד 3 שניות (אחרת הדפדפן כבר לא מאשר לפתוח שיתוף)
+    Promise.race([cardP,new Promise(function(ok){setTimeout(function(){ok(null)},3000)})]).then(function(f){
+      btn.disabled=false; $('toast').classList.remove('on');
+      if(!f||!navigator.canShare({files:[f]})){linkShare();return}
+      navigator.share({files:[f],text:txt+'\n'+url}).catch(function(e){if(e&&e.name!=='AbortError')linkShare()});
+    });
   };
   var my=myGet(x.id); $('dManage').hidden=!my; $('dManage').onclick=function(){$('detail').close();openMine(x.id)};
   $('detail').showModal(); $('detail').querySelector('.mb').scrollTop=0;
