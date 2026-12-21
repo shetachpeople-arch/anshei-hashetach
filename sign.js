@@ -44,7 +44,7 @@ function buildPages(d){
     if(b.t==='h') {need(90); para(b.x,28,true,6)} else para(b.x,24,false,b.t==='li'?2:10,b.t==='li'?30:0)});
   need(560);
   y+=10; para('פרטי המשתתף/ת',30,true,8);
-  [['שם מלא',d.name],['מייל (מאומת דרך Google)',d.email||'—'],['תעודת זהות',d.id],['טלפון',d.phone],['סוג כלי',d.vehicle],['מספר רישוי',d.plate],['תאריך החתימה',d.date]].forEach(function(r){para(r[0]+': '+r[1],26,false,2)});
+  [['שם מלא',d.name],['מייל (מאומת דרך Google)',d.email||'—'],['תעודת זהות',d.id],['טלפון',d.phone],['יצרן הכלי',d.make],['דגם',d.model],['מספר רישוי',d.plate],['תאריך החתימה',d.date]].forEach(function(r){para(r[0]+': '+r[1],26,false,2)});
   y+=14; para('המשתתף/ת סימן/ה שקרא/ה את התקנון וההצהרה ומסכים/ה לכל תנאיהם.',24,false,10);
   para('חתימה:',28,true,6);
   g.drawImage(pad,PW-M-420,y,420,Math.round(420*pad.height/pad.width)); g.strokeStyle='#999'; g.strokeRect(PW-M-420,y,420,Math.round(420*pad.height/pad.width));
@@ -71,7 +71,7 @@ function makePdf(pages){
 function b64(u){var s='',ch=0x8000;for(var i=0;i<u.length;i+=ch)s+=String.fromCharCode.apply(null,u.subarray(i,i+ch));return btoa(s)}
 
 function mailFallback(d){
-  location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('הרשמה ואישור תקנון - '+d.trip+' - '+d.name)+'&body='+encodeURIComponent('טיול: '+d.trip+'\nשם מלא: '+d.name+'\nתעודת זהות: '+d.id+'\nטלפון: '+d.phone+'\nסוג כלי: '+d.vehicle+'\nמספר רישוי: '+d.plate+'\nתאריך: '+d.date+'\n\nמצורף המסמך החתום (PDF).\n\nקראתי את תקנון קבוצת אנשי השטח ואת הצהרת המשתתף ואני מסכים/ה לכל תנאיהם.');
+  location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('הרשמה ואישור תקנון - '+d.trip+' - '+d.name)+'&body='+encodeURIComponent('טיול: '+d.trip+'\nשם מלא: '+d.name+'\nתעודת זהות: '+d.id+'\nטלפון: '+d.phone+'\nכלי: '+d.vehicle+'\nמגיעים בכלי: '+d.pax+'\nמספר רישוי: '+d.plate+'\nתאריך: '+d.date+'\n\nמצורף המסמך החתום (PDF).\n\nקראתי את תקנון קבוצת אנשי השטח ואת הצהרת המשתתף ואני מסכים/ה לכל תנאיהם.');
 }
 var pdfBytes=null;
 function fname(d){return 'אישור-תקנון-'+d.name.replace(/[^\u0590-\u05FFA-Za-z0-9 ]/g,'').trim().replace(/ +/g,'-')+'.pdf'}
@@ -95,21 +95,45 @@ function fail(d,why){
 // בדיקת שדות: שדה שגוי או ריק מסומן באדום עם הסבר מתחתיו
 
 // התקנון נחתם פעם אחת: מי שכבר חתם רואה טופס הרשמה קצר, בלי תקנון וחתימה
+var INFO={}, SERVER_V=0, EDITING=false;
+function $i(i){return document.getElementById(i)}
+function setv(id,v){var el=$i(id);if(el&&v!=null&&String(v).trim())el.value=String(v).trim()}
+function editNote(show){
+  var e=$i('editNote');
+  if(!show){if(e)e.remove();return}
+  if(!e){e=document.createElement('p');e.id='editNote';e.className='editnote';var h=form.querySelector('h2.t1');h.parentNode.insertBefore(e,h)}
+  e.innerHTML='✏️ <b>משנים פרטים או כלי?</b> בגלל שהפרטים מופיעים בתקנון החתום, צריך לחתום עליו שוב עם הפרטים החדשים.<br><button type="button" id="undoEdit">ביטול השינוי, הפרטים הקודמים נכונים</button>';
+  $i('undoEdit').onclick=function(){EDITING=false;setTermsMode(true);form.scrollIntoView({behavior:'smooth',block:'start'})};
+}
 function setTermsMode(ok,info){
-  TERMS_OK=!!ok; info=info||{};
+  TERMS_OK=!!ok; if(info)INFO=info;
   [].forEach.call(document.querySelectorAll('.t1'),function(el){el.hidden=TERMS_OK});
-  var note=document.getElementById('signedNote'), btn=document.getElementById('send');
+  var note=$i('signedNote'), btn=$i('send'), lb=$i('lockBox'), okw=$i('okWrap');
+  var need=!INFO.make||!INFO.model; // הרשמות ישנות: בלי יצרן ודגם
   if(TERMS_OK){
-    note.hidden=false; note.textContent='✓ כבר חתמתם על התקנון'+(info.date?' ('+info.date+')':'')+', אז לא צריך לחתום שוב. נשאר רק לאשר את הפרטים.';
+    setv('n',INFO.name);setv('t',INFO.phone);setv('p',INFO.plate);setv('mk',INFO.make);setv('md',INFO.model);
+    var rows=[['שם מלא',INFO.name],['טלפון',INFO.phone]];
+    if(need){if(INFO.vehicle)rows.push(['כלי',INFO.vehicle])}else{rows.push(['יצרן',INFO.make],['דגם',INFO.model])}
+    rows.push(['מספר רישוי',INFO.plate]);
+    lb.innerHTML='<dl>'+rows.map(function(r){return '<dt>'+r[0]+'</dt><dd></dd>'}).join('')+'</dl><button type="button" class="chg" id="chgBtn">שינוי פרטים או החלפת כלי<small>מחייב חתימה מחדש על התקנון</small></button>';
+    [].forEach.call(lb.querySelectorAll('dd'),function(dd,i){dd.textContent=rows[i][1]||'—'});
+    $i('chgBtn').onclick=function(){EDITING=true;setTermsMode(false);var h=form.querySelector('h2.t1');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})};
+    lb.hidden=false;
+    [].forEach.call(document.querySelectorAll('#editBox .ed'),function(el){el.hidden=!(need&&el.classList.contains('mk'))});
+    okw.hidden=false; $i('ok').checked=false; editNote(false);
+    note.hidden=false; note.textContent='✓ כבר חתמתם על התקנון'+(INFO.date?' ('+INFO.date+')':'')+'. הפרטים שלכם שמורים: בדקו שהם נכונים, סמנו ✓ וציינו כמה מגיעים בכלי.'+(need?' חסרים רק יצרן ודגם הכלי, ממלאים אותם פעם אחת.':'');
     btn.textContent='הרשמה לטיול';
-    [['n','name'],['t','phone'],['v','vehicle'],['p','plate']].forEach(function(x){var el=document.getElementById(x[0]);if(el&&!el.value.trim()&&info[x[1]])el.value=info[x[1]]});
-  }else{note.hidden=true; btn.textContent='חתימה ושליחה'}
+  }else{
+    lb.hidden=true; okw.hidden=true;
+    [].forEach.call(document.querySelectorAll('#editBox .ed'),function(el){el.hidden=false});
+    editNote(EDITING); note.hidden=true; btn.textContent='חתימה ושליחה';
+  }
 }
 function checkTerms(a){
   var tripNow=function(){return (document.getElementById('d')||{}).value||''};
   var go=function(){
     fetch(SIGN_URL,{method:'POST',body:JSON.stringify({action:'termsStatus',idToken:a.t,trip:tripNow()})}).then(function(r){return r.json()})
-    .then(function(j){setTermsMode(j&&j.ok&&j.signed,j&&j.info); if(j&&j.registered)alreadyIn()}).catch(function(){setTermsMode(false)});
+    .then(function(j){SERVER_V=(j&&j.v)||0;setTermsMode(j&&j.ok&&j.signed,j&&j.info); if(j&&j.registered)alreadyIn()}).catch(function(){setTermsMode(false)});
   };
   // מחכים שהטיול הקרוב ייטען מהיומן, כדי לבדוק אם כבר נרשמו אליו
   var tries=0; (function wait(){ if(tripNow()||tries++>20) go(); else setTimeout(wait,250) })();
@@ -147,7 +171,9 @@ var RULES={
   n:[function(v){return v.trim().split(/\s+/).filter(function(w){return w.length>1}).length>=2},'כתבו שם מלא: שם פרטי ושם משפחה'],
   z:[idOk,'מספר תעודת הזהות לא תקין. בדקו את הספרות (כולל ספרת ביקורת)'],
   t:[function(v){var p=v.replace(/\D/g,'').replace(/^972/,'0');return /^0\d{8,9}$/.test(p)},'מספר טלפון לא תקין. למשל: 050-1234567'],
-  v:[function(v){return v.trim().length>1},'כתבו את סוג הכלי, למשל RZR XP 1000'],
+  mk:[function(v){return v.trim().length>1},'כתבו את יצרן הכלי, למשל Polaris'],
+  md:[function(v){return v.trim().length>0},'כתבו את דגם הכלי, למשל RZR XP 1000'],
+  pax:[function(v){return /^\d+$/.test(v)},'בחרו כמה מגיעים בכלי, כולל הנהג'],
   p:[function(v){var p=v.replace(/[\s-]/g,'');return /^\d{5,8}$/.test(p)},'מספר רישוי לא תקין: 5 עד 8 ספרות']
 };
 function errEl(el){var box=el.closest('label')||el, e=box.nextElementSibling;
@@ -158,7 +184,8 @@ function setErr(el,text){var e=errEl(el);e.textContent=text||'';e.hidden=!text;e
 function checkField(id){var el=document.getElementById(id),r=RULES[id];var ok=r[0](el.value);setErr(el,ok?'':(el.value.trim()?r[1]:'שדה חובה. '+r[1]));return ok}
 function checkAll(){
   var bad=[];
-  Object.keys(RULES).forEach(function(id){if(TERMS_OK&&id==='z')return;if(!checkField(id))bad.push(document.getElementById(id))});
+  Object.keys(RULES).forEach(function(id){var el=document.getElementById(id);if(el.closest('[hidden]')){setErr(el,'');return}if(!checkField(id))bad.push(el)});
+  if(TERMS_OK){var ok=document.getElementById('ok');setErr(ok,ok.checked?'':'סמנו שהפרטים נכונים');if(!ok.checked)bad.push(ok)}
   if(!TERMS_OK){
   var ag=document.getElementById('agree'); setErr(ag,ag.checked?'':'צריך לסמן שקראתם ומסכימים לתקנון'); if(!ag.checked)bad.push(ag);
   setErr(pad,signed?'':'חסרה חתימה. חתמו באצבע בתוך המסגרת'); if(!signed)bad.push(pad);
@@ -170,6 +197,15 @@ Object.keys(RULES).forEach(function(id){var el=document.getElementById(id);
   el.addEventListener('blur',function(){if(el.value.trim()||el.classList.contains('bad'))checkField(id)});
   el.addEventListener('input',function(){if(el.classList.contains('bad'))checkField(id)})});
 document.getElementById('agree').addEventListener('change',function(){if(this.checked)setErr(this,'')});
+document.getElementById('ok').addEventListener('change',function(){if(this.checked)setErr(this,'')});
+document.getElementById('pax').addEventListener('change',function(){checkField('pax')});
+// הצעות ליצרן ולדגם מתוך רשימת לוח המכירות
+(function(){var B=window.MKT_BRANDS||{},M={};Object.keys(B).forEach(function(c){Object.keys(B[c]).forEach(function(b){M[b]=(M[b]||[]).concat(B[c][b])})});
+  var ml=document.getElementById('mkList'),dl=document.getElementById('mdList');
+  Object.keys(M).sort().forEach(function(b){var o=document.createElement('option');o.value=b;ml.appendChild(o)});
+  function models(){dl.textContent='';var l=M[document.getElementById('mk').value.trim()]||[];l.filter(function(x,i){return l.indexOf(x)===i}).forEach(function(m){var o=document.createElement('option');o.value=m;dl.appendChild(o)})}
+  document.getElementById('mk').addEventListener('input',models);models();
+})();
 pad.addEventListener('pointerup',function(){if(signed)setErr(pad,'')});
 form.addEventListener('submit',function(e){
   e.preventDefault();
@@ -177,7 +213,9 @@ form.addEventListener('submit',function(e){
   if(bad.length){msg.textContent=bad.length===1?'יש שדה אחד שצריך לתקן (מסומן באדום)':'יש '+bad.length+' שדות שצריך לתקן (מסומנים באדום)';msg.style.color='#B3261E';bad[0].scrollIntoView({behavior:'smooth',block:'center'});if(bad[0].focus&&bad[0]!==pad)setTimeout(function(){bad[0].focus({preventScroll:true})},350);return}
   msg.style.color='';
   var ga=window.AUTH&&AUTH.get(); if(!ga){AUTH.require('ההתחברות פגה. התחברו שוב עם Google כדי לשלוח את ההרשמה.');return}
-  var d={trip:val('d'),name:val('n'),id:val('z'),phone:val('t'),vehicle:val('v'),plate:val('p'),date:today,email:ga.email,idToken:ga.t};
+  var d={trip:val('d'),name:val('n'),id:val('z'),phone:val('t'),make:val('mk'),model:val('md'),plate:val('p'),pax:val('pax'),date:today,email:ga.email,idToken:ga.t};
+  d.vehicle=(d.make+' '+d.model).trim();
+  if(SERVER_V<25)d.vehicle+=' · '+d.pax+' מגיעים'; // שרת ישן שעוד לא שומר את מספר המגיעים
   var b=document.getElementById('send'); b.disabled=true;
   if(TERMS_OK){delete d.id; msg.textContent='שולח...';}else msg.textContent='מכין את המסמך החתום...';
   (TERMS_OK?Promise.resolve('skip'):document.fonts&&document.fonts.load?Promise.all([document.fonts.load('400 24px Heebo'),document.fonts.load('700 24px Heebo')]).catch(function(){}):Promise.resolve()).then(function(x){
@@ -189,7 +227,7 @@ form.addEventListener('submit',function(e){
     if(!j.ok) throw new Error(j.error||'server');
     if(j.already){alreadyIn();form.scrollIntoView({behavior:'smooth',block:'center'});return}
     if(window.track)track('trip_registered',{trip:d.trip.slice(0,60)});
-    form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>איזה כיף, נרשמתם!</h2>'+(TERMS_OK?'':'<p>✍️ התקנון נחתם. מעכשיו נרשמים לטיולים בלי לחתום שוב.</p>')+'<p>קיבלנו את ההרשמה. אנחנו יוצאים בשיירה קטנה ולכן המקומות מוגבלים, אז נעדכן אתכם בקרוב אם יש מקום.</p><p>את ההרשמה אפשר לראות, וגם לבטל, ב<a href="account.html">אזור האישי</a>.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
+    form.innerHTML='<div class="done" role="status"><div class="v">✓</div><h2>איזה כיף, נרשמתם!</h2>'+(TERMS_OK?'':'<p>✍️ התקנון נחתם. מעכשיו נרשמים לטיולים בלי לחתום שוב.</p>')+'<p>קיבלנו את ההרשמה ('+(+d.pax===1?'מגיע אחד בכלי':d.pax+' מגיעים בכלי')+'). אנחנו יוצאים בשיירה קטנה ולכן המקומות מוגבלים, אז נעדכן אתכם בקרוב אם יש מקום.</p><p>את ההרשמה אפשר לראות, וגם לבטל, ב<a href="account.html">אזור האישי</a>.</p><a href="index.html">חזרה לדף הבית</a></div>'; form.scrollIntoView({behavior:'smooth',block:'center'});
   }).catch(function(err){ fail(d,String(err&&err.message||err).slice(0,60)) });
 });
 })();

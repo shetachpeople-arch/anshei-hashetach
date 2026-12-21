@@ -1,7 +1,16 @@
 // לוח ניהול: אישור מודעות, הרשמות, משתמשים וסטטיסטיקות. כל פעולה נבדקת בשרת מול חשבון המנהל.
 (function(){
 var ADMIN='shetachpeople@gmail.com', app=document.getElementById('app'), tabs=document.getElementById('tabs');
-var D=null, TAB='home', tripF='', NEXT=null;
+var D=null, TAB='home', tripF=null, NEXT=null, Q='', UQ='';
+// מה כבר ראיתי: נשמר בטלפון, כדי לסמן "חדש" על הרשמות ומשתמשים שנוספו מאז
+var SEEN=(function(){try{return JSON.parse(localStorage.getItem('admSeen'))||null}catch(e){return null}})()||{regs:Date.now()-3*864e5,users:Date.now()-3*864e5};
+var PREV={regs:SEEN.regs,users:SEEN.users};
+function saveSeen(){try{localStorage.setItem('admSeen',JSON.stringify(SEEN))}catch(e){}}
+function markSeen(k){SEEN[k]=Date.now();saveSeen()}
+function paxOf(r){if(r.pax)return r.pax;var m=String(r.vehicle||'').match(/(\d+) מגיעים/);return m?+m[1]:0}
+function vehOf(r){return String(r.vehicle||'').replace(/ · \d+ מגיעים/,'')}
+function newRegs(){return (D.regList||[]).filter(function(r){return r.t>SEEN.regs&&!isOff(r)})}
+function newUsers(){return (D.userList||[]).filter(function(u){return u.ft&&u.ft>SEEN.users})}
 var CAT={utv:'רכב שטח',atv:'טרקטורון',moto:'אופנוע שטח',trl:'נגררים',acc:'אביזרים'};
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -52,15 +61,36 @@ function alertBox(t){var i=$('inst');if(i)i.querySelector('p').textContent=t}
 
 function draw(){
   [].forEach.call(tabs.querySelectorAll('button'),function(b){b.setAttribute('aria-selected',String(b.dataset.t===TAB))});
-  var pn=$('pn'); pn.textContent=D.pending.length; pn.hidden=!D.pending.length;
+  if(TAB==='regs'){if(!PREV.regsHold){PREV.regs=SEEN.regs;PREV.regsHold=1}markSeen('regs')}else PREV.regsHold=0;
+  if(TAB==='users'){if(!PREV.usersHold){PREV.users=SEEN.users;PREV.usersHold=1}markSeen('users')}else PREV.usersHold=0;
+  badge('pn',D.pending.length); badge('rn',newRegs().length); badge('un',newUsers().length);
   var h='<p class="upd">עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</p>';
-  if(TAB==='home') h+=install()+lockCard()+home();
+  if(TAB==='home') h+=install()+inbox()+lockCard()+home();
   if(TAB==='pending') h+=pending();
   if(TAB==='ads') h+=ads();
   if(TAB==='regs') h+=lockCard()+regs();
   if(TAB==='users') h+=users();
   if(TAB==='prices') h+=pricesTab();
   app.innerHTML=h; wire(); window.scrollTo(0,0);
+}
+function badge(id,n){var e=$(id);if(!e)return;e.textContent=n;e.hidden=!n}
+// "לטיפול": כל מה שחדש או מחכה, במקום אחד
+function inbox(){
+  var it=[], nr=newRegs(), nu=newUsers(), G=regGroups(), dups=0, flagged=0, exp=D.live.filter(function(x){return x.expired}).length;
+  G.forEach(function(g){if(g.past)return;g.list.forEach(function(r){if(r.dup)dups++;if(!isOff(r)&&!r.dup&&flagOf(r.email,r.phone))flagged++})});
+  function add(ic,txt,sub,t,hot){it.push('<button type="button" class="ibx'+(hot?' hot':'')+'" data-go="'+t+'"><span class="ic">'+ic+'</span><span><b>'+txt+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span><span class="ch">‹</span></button>')}
+  if(D.pending.length)add('📝',D.pending.length===1?'מודעה אחת ממתינה לאישור':D.pending.length+' מודעות ממתינות לאישור',esc(D.pending.slice(0,3).map(function(x){return (x.brand?x.brand+' ':'')+x.title}).join(' · ')),'pending',1);
+  if(nr.length)add('🆕',nr.length===1?'הרשמה חדשה לטיול':nr.length+' הרשמות חדשות לטיולים',esc(nr.slice(0,4).map(function(r){return r.name}).join(' · ')+(nr.length>4?' ועוד':'')),'regs',1);
+  if(dups)add('⧉',dups===1?'הרשמה כפולה למחיקה':dups+' הרשמות כפולות למחיקה','אותו אדם נרשם פעמיים לאותו טיול','regs');
+  if(flagged)add('⚠️',flagged===1?'נרשם אחד מסומן כבעייתי':flagged+' נרשמים מסומנים כבעייתיים','בטיולים הקרובים','regs');
+  if(nu.length)add('👋',nu.length===1?'משתמש חדש באתר':nu.length+' משתמשים חדשים באתר',esc(nu.slice(0,4).map(function(u){return u.name||u.email}).join(' · ')),'users');
+  if(exp)add('⏳',exp===1?'מודעה אחת עברה 30 יום':exp+' מודעות עברו 30 יום','אפשר להוריד או להשאיר','ads');
+  return '<div class="card"><h2>לטיפול</h2>'+(it.length?it.join('')+((nr.length||nu.length)?'<button type="button" class="seenall" id="seenAll">סימון הכל כנקרא</button>':''):'<p class="empty" style="padding:8px 0">✓ אין שום דבר חדש. הכל מטופל</p>')+'</div>';
+}
+function nextSummary(){
+  if(!NEXT)return '';var L=D.regList.filter(function(r){return r.trip===NEXT&&!isOff(r)}),seen={},v=0,p=0,unk=0;
+  L.forEach(function(r){var k=(r.email||r.phone||r.name).toLowerCase();if(seen[k])return;seen[k]=1;v++;var x=paxOf(r);if(x)p+=x;else unk++});
+  return {v:v,p:p,unk:unk};
 }
 function kpi(n,l,t,hot){return '<button type="button" class="kpi'+(hot?' hot':'')+'" data-go="'+(t||'')+'"><b>'+n+'</b><span>'+l+'</span></button>'}
 function home(){
@@ -94,27 +124,40 @@ function regGroups(){
     var n=0,seen={};x.list.forEach(function(r){r.dup=false;if(isOff(r)){r.n=0;return}var k=(r.email||r.phone||r.name).toLowerCase();if(seen[k]){r.dup=true;r.n=0;return}seen[k]=1;r.n=++n});x.act=n;return x});
   return G.sort(function(a,b){if(a.past!==b.past)return a.past?1:-1;return a.past?(b.end<a.end?-1:1):(a.end<b.end?-1:1)});
 }
-function regCard(r){var off=isOff(r), fl=flagOf(r.email,r.phone);
-  return '<div class="card reg'+(off?' off':'')+(fl?(fl.n>1?' flag2':' flag1'):'')+'">'+flagBadge(fl)+'<div class="row" style="border:0;padding:0 0 6px"><span style="display:flex;gap:10px;align-items:center">'+(off||r.dup?'':'<i class="num">'+r.n+'</i>')+'<span><b style="font-size:16px">'+esc(r.name)+'</b><small>נרשם '+esc(r.date)+'</small></span></span></div>'+
+function regCard(r){var off=isOff(r), fl=flagOf(r.email,r.phone), px=paxOf(r), isNew=!off&&r.t>PREV.regs;
+  var sk=[r.name,r.phone,r.plate,r.email,r.vehicle].join(' ').toLowerCase();
+  return '<div class="card reg'+(off?' off':'')+(fl?(fl.n>1?' flag2':' flag1'):'')+(isNew?' isnew':'')+'" data-s="'+esc(sk)+'">'+flagBadge(fl)+'<div class="row" style="border:0;padding:0 0 6px"><span style="display:flex;gap:10px;align-items:center">'+(off||r.dup?'':'<i class="num">'+r.n+'</i>')+'<span><b style="font-size:16px">'+esc(r.name)+(isNew?' <span class="tag new">חדש</span>':'')+'</b><small>נרשם '+esc(r.date)+'</small></span></span>'+(off?'':'<span class="pax'+(px?'':' unk')+'">'+(px?'👥 '+px:'👥 ?')+'</span>')+'</div>'+
     (off?'<span class="tag exp">'+esc(r.status)+'</span>':(r.dup?'<span class="tag exp">הרשמה כפולה: אותו אדם כבר רשום לטיול הזה</span>':''))+
-    '<div class="m" style="font-size:13px;color:var(--muted)">'+esc(r.vehicle)+(r.plate?' · '+esc(r.plate):'')+(r.email?' · '+esc(r.email):'')+'</div>'+
+    '<div class="m" style="font-size:13px;color:var(--muted)">'+esc(vehOf(r))+(r.plate?' · '+esc(r.plate):'')+(r.email?' · '+esc(r.email):'')+'</div>'+
     '<div class="acts" style="margin-top:8px">'+(r.phone?'<a class="b-g" href="tel:'+esc(r.phone)+'">התקשרות</a><a class="b-wa" href="https://wa.me/'+intl(r.phone)+'" target="_blank" rel="noopener">וואטסאפ</a>':'')+
     (off?'<button class="b-g" data-restore="'+r.t+'">החזרה</button>':(r.dup&&D.dupOk?'<button class="b-no" data-dup="'+r.t+'">מחיקת הכפילות</button>':(r.past?'':'<button class="b-no" data-cancel="'+r.t+'">ביטול</button>')))+'<button class="b-g bflag" data-flag="'+r.t+'" aria-label="סימון משתתף">⚑</button></div></div>'}
+function tripStats(x){var v=0,p=0,unk=0;x.list.forEach(function(r){if(isOff(r)||r.dup)return;v++;var n=paxOf(r);if(n)p+=n;else unk++});return {v:v,p:p,unk:unk}}
 function regs(){
   var G=regGroups();
+  if(tripF===null)tripF=(NEXT&&G.some(function(x){return x.trip===NEXT}))?NEXT:'';
   if(tripF&&!G.some(function(x){return x.trip===tripF}))tripF='';
-  var sel='<select class="f" id="tripF" aria-label="סינון לפי טיול"><option value="">כל הטיולים</option>'+G.map(function(x){return '<option value="'+esc(x.trip)+'"'+(x.trip===tripF?' selected':'')+'>'+esc(x.trip)+' ('+x.act+')</option>'}).join('')+'</select>';
+  var sel='<select class="f" id="tripF" aria-label="סינון לפי טיול"><option value="">כל הטיולים</option>'+G.map(function(x){return '<option value="'+esc(x.trip)+'"'+(x.trip===tripF?' selected':'')+'>'+esc(x.trip)+' ('+x.act+')</option>'}).join('')+'</select>'+
+    '<input type="search" class="f srch" id="regQ" placeholder="חיפוש לפי שם, טלפון או מספר רישוי" value="'+esc(Q)+'">';
   var show=G.filter(function(x){return !tripF||x.trip===tripF});
   if(!show.length) return sel+'<div class="card"><p class="empty">אין הרשמות</p></div>';
-  return sel+show.map(function(x){var off=x.list.filter(isOff).length, dups=x.list.filter(function(r){return r.dup}).length;
-    return '<h2 class="tripH">'+esc(x.trip)+(x.past?' <span class="tag">התקיים</span>':'')+'<small>'+x.act+' רשומים'+(off?' · '+off+' בוטלו':'')+(dups?' · '+dups+' כפולות':'')+'</small></h2>'+
-      x.list.filter(function(r){return !isOff(r)}).concat(x.list.filter(isOff)).map(regCard).join('')}).join('');
+  return sel+show.map(function(x,gi){var off=x.list.filter(isOff).length, dups=x.list.filter(function(r){return r.dup}).length, S=tripStats(x);
+    return '<div class="tgrp"><h2 class="tripH">'+esc(x.trip)+(x.past?' <span class="tag">התקיים</span>':'')+'<small><b>'+S.v+' כלים'+(S.p?' · '+S.p+' אנשים':'')+'</b>'+(S.unk?' ('+S.unk+' לא ציינו כמה מגיעים)':'')+(off?' · '+off+' בוטלו':'')+(dups?' · '+dups+' כפולות':'')+'</small>'+
+      (S.v?'<button type="button" class="cpy" data-copy="'+gi+'">העתקת הרשימה</button>':'')+'</h2>'+
+      x.list.filter(function(r){return !isOff(r)}).concat(x.list.filter(isOff)).map(regCard).join('')+'</div>'}).join('');
 }
+function copyList(x){
+  var n=0, L=x.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){var p=paxOf(r);return (++n)+'. '+r.name+' · '+vehOf(r)+(p?' · '+p+' מגיעים':'')+(r.phone?' · '+r.phone:'')});
+  var S=tripStats(x), txt=x.trip+'\n'+S.v+' כלים'+(S.p?', '+S.p+' אנשים':'')+'\n\n'+L.join('\n');
+  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt):Promise.reject()).then(function(){toast('✓ הרשימה הועתקה. אפשר להדביק בוואטסאפ')}).catch(function(){window.prompt('העתיקו את הרשימה:',txt)});
+}
+function applyQ(){var q=Q.trim().toLowerCase();[].forEach.call(app.querySelectorAll('.reg[data-s]'),function(c){c.hidden=!!q&&c.dataset.s.indexOf(q)<0});
+  [].forEach.call(app.querySelectorAll('.tgrp'),function(g){g.hidden=!!q&&!g.querySelector('.reg:not([hidden])')})}
+function applyUQ(){var q=UQ.trim().toLowerCase();[].forEach.call(app.querySelectorAll('.urow'),function(c){c.hidden=!!q&&c.dataset.s.indexOf(q)<0})}
 // נעילת ההרשמה לטיול הקרוב
 function lockCard(){
   if(!NEXT) return '';
-  var closed=(D.closed||[]).indexOf(NEXT)>=0, n=D.regList.filter(function(r){return r.trip===NEXT&&!isOff(r)}).length;
-  return '<div class="card lock'+(closed?' on':'')+'"><div class="lk"><span class="li">'+(closed?'🔒':'🟢')+'</span><span><small>הטיול הקרוב · '+n+' רשומים</small><b>'+esc(NEXT)+'</b><em>'+(closed?'ההרשמה נעולה, השיירה מלאה':'ההרשמה פתוחה')+'</em></span></div>'+
+  var closed=(D.closed||[]).indexOf(NEXT)>=0, S=nextSummary();
+  return '<div class="card lock'+(closed?' on':'')+'"><div class="lk"><span class="li">'+(closed?'🔒':'🟢')+'</span><span><small>הטיול הקרוב · '+S.v+' כלים'+(S.p?' · '+S.p+' אנשים'+(S.unk?' (+'+S.unk+' לא ציינו)':''):'')+'</small><b>'+esc(NEXT)+'</b><em>'+(closed?'ההרשמה נעולה, השיירה מלאה':'ההרשמה פתוחה')+'</em></span></div>'+
     '<button type="button" id="lockBtn" class="'+(closed?'b-ok':'b-no')+'">'+(closed?'פתיחת ההרשמה מחדש':'נעילת ההרשמה (השיירה מלאה)')+'</button></div>';
 }
 // סימון משתתפים שהבריזו: לפי מייל או טלפון
@@ -191,8 +234,9 @@ function pricesTab(){
   }).join('');
 }
 function users(){
-  return '<div class="card"><h2>'+D.userList.length+' משתמשים רשומים</h2>'+(D.userList.length?D.userList.map(function(u,i){var fl=flagOf(u.email);
-    return '<div class="row'+(fl?' urow-flag':'')+'"><span>'+esc(u.name||u.email)+(fl?' <b class="fmini">⚠️ '+fl.n+'</b>':'')+'<small>'+esc(u.email)+' · נרשם '+esc(u.first)+'</small></span><span style="display:flex;align-items:center;gap:8px"><small style="text-align:left">ביקור אחרון<br><b>'+esc(u.last)+'</b> · '+u.days+' ימים</small><button type="button" class="uflag" data-uflag="'+i+'" aria-label="סימון">⚑</button></span></div>'}).join(''):'<p class="empty">עדיין אין משתמשים</p>')+'</div>';
+  var nu=D.userList.filter(function(u){return u.ft&&u.ft>PREV.users}).length;
+  return '<input type="search" class="f srch" id="userQ" placeholder="חיפוש לפי שם או מייל" value="'+esc(UQ)+'"><div class="card"><h2>'+D.userList.length+' משתמשים רשומים'+(nu?' <span class="tag new">'+nu+' חדשים</span>':'')+'</h2>'+(D.userList.length?D.userList.map(function(u,i){var fl=flagOf(u.email),isNew=u.ft&&u.ft>PREV.users;
+    return '<div class="row urow'+(fl?' urow-flag':'')+'" data-s="'+esc((u.name+' '+u.email).toLowerCase())+'"><span>'+esc(u.name||u.email)+(isNew?' <span class="tag new">חדש</span>':'')+(fl?' <b class="fmini">⚠️ '+fl.n+'</b>':'')+'<small>'+esc(u.email)+' · נרשם '+esc(u.first)+'</small></span><span style="display:flex;align-items:center;gap:8px"><small style="text-align:left">ביקור אחרון<br><b>'+esc(u.last)+'</b> · '+u.days+' ימים</small><button type="button" class="uflag" data-uflag="'+i+'" aria-label="סימון">⚑</button></span></div>'}).join(''):'<p class="empty">עדיין אין משתמשים</p>')+'</div>';
 }
 function wire(){
   [].forEach.call(app.querySelectorAll('[data-set]'),function(b){b.onclick=function(){
@@ -200,6 +244,10 @@ function wire(){
     setStatus(b.dataset.id,b.dataset.set,b)}});
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){go(b.dataset.go)}});
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
+  if($('regQ')){$('regQ').oninput=function(){Q=this.value;applyQ()};applyQ()}
+  if($('userQ')){$('userQ').oninput=function(){UQ=this.value;applyUQ()};applyUQ()}
+  [].forEach.call(app.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){var G=regGroups().filter(function(x){return !tripF||x.trip===tripF});copyList(G[+b.dataset.copy])}});
+  if($('seenAll'))$('seenAll').onclick=function(){markSeen('regs');markSeen('users');PREV.regs=SEEN.regs;PREV.users=SEEN.users;draw();toast('✓ סומן כנקרא')};
   [].forEach.call(app.querySelectorAll('[data-flag]'),function(b){b.onclick=function(){flagSheet(regBy(b.dataset.flag))}});
   [].forEach.call(app.querySelectorAll('[data-uflag]'),function(b){b.onclick=function(){var u=D.userList[+b.dataset.uflag];flagSheet({email:u.email,name:u.name})}});
   [].forEach.call(app.querySelectorAll('[data-dup]'),function(b){b.onclick=function(){

@@ -98,6 +98,16 @@ nav.tabs .n{position:absolute;top:4px;left:calc(50% - 22px);min-width:18px;heigh
 .prc .pt span{display:flex;flex-direction:column;min-width:0}.prc .pt b{font-size:14px;line-height:1.35}.prc small{color:var(--muted);font-size:12px}
 .prow{display:flex;gap:8px}.prow input{flex:1;min-width:0;min-height:46px;border:1px solid #CFD5C8;border-radius:10px;padding:0 12px;font:inherit;font-size:16px}.prow button{flex:none;min-height:46px;padding:0 16px;border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
 .pchk{font-size:13px;color:var(--rust,#9F5724);font-weight:700;align-self:flex-start;min-height:28px;display:inline-flex;align-items:center}
+.ibx{display:flex;align-items:center;gap:12px;width:100%;text-align:right;border:0;border-bottom:1px solid #EEF0EA;background:none;font:inherit;color:inherit;padding:12px 2px;cursor:pointer}
+.ibx:last-of-type{border-bottom:0}.ibx .ic{font-size:22px;flex:none;width:30px;text-align:center}.ibx>span:nth-child(2){flex:1;display:flex;flex-direction:column;min-width:0}
+.ibx b{font-size:15px}.ibx small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ibx .ch{color:var(--muted);font-size:22px}
+.ibx.hot b{color:var(--rust)}
+.seenall{width:100%;min-height:42px;margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font:inherit;font-weight:700;cursor:pointer}
+.tag.new{background:#E3F1E4;color:var(--ok)}
+.reg.isnew{box-shadow:inset -4px 0 0 var(--ok)}
+.pax{flex:none;align-self:center;white-space:nowrap;line-height:1.6;font-weight:800;font-size:15px;background:var(--paper);border-radius:999px;padding:2px 10px}.pax.unk{color:var(--muted);font-weight:700}
+input.f{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;margin-bottom:10px;box-sizing:border-box}.srch{padding:0 12px;font-size:15px}
+.cpy{margin-inline-start:auto;border:1px solid var(--line);background:#fff;border-radius:999px;min-height:34px;padding:0 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -113,15 +123,15 @@ nav.tabs .n{position:absolute;top:4px;left:calc(50% - 22px);min-width:18px;heigh
   <button role="tab" data-t="home" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>סקירה</button>
   <button role="tab" data-t="pending"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>אישורים<span class="n" id="pn" hidden></span></button>
   <button role="tab" data-t="ads"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>מודעות</button>
-  <button role="tab" data-t="regs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/></svg>הרשמות</button>
-  <button role="tab" data-t="users"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>משתמשים</button>
+  <button role="tab" data-t="regs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/></svg>הרשמות<span class="n" id="rn" hidden></span></button>
+  <button role="tab" data-t="users"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>משתמשים<span class="n" id="un" hidden></span></button>
   <button role="tab" data-t="prices"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>מחירים</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 <script src="auth.js?v=4"></script>
 <script src="trips.js"></script>
 <script src="calendar.js?v=4"></script>
-<script src="admin.js?v=11"></script>
+<script src="admin.js?v=12"></script>
 <script src="search.js"></script>
 </body>
 </html>

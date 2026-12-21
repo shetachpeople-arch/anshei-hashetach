@@ -241,3 +241,15 @@ body.regclosed #rf,body.regclosed #regIntro,body.regclosed .reggate{display:none
 .sign .once{margin:-6px 0 0;padding:10px 12px;border-radius:8px;background:#EEF0EA;font-size:15px;line-height:1.5}
 .signednote{margin:4px 0 0;padding:12px 14px;border-radius:10px;background:#E7F3EA;color:#1E5631;font-weight:700;line-height:1.5}
 .prof .pkeep{display:block;font-size:12px;color:#5B6660;margin-top:2px}
+/* הרשמה חוזרת: פרטים נעולים */
+.sign select{box-sizing:border-box;width:100%;min-height:46px;padding:8px 12px;border:1px solid #A9B2A1;border-radius:6px;font:inherit;background:#fff;text-align:center;text-align-last:center}
+.sign .editbox{display:flex;flex-direction:column;gap:14px;align-items:stretch}.sign .editbox>label{width:100%;box-sizing:border-box}
+.sign .lockbox{background:#fff;border:1px solid #D9DED3;border-radius:10px;padding:6px 14px 10px}
+.sign .lockbox dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0 14px}
+.sign .lockbox dt{color:#5A665D;font-size:14px;padding:8px 0;border-bottom:1px solid #EEF0EA}
+.sign .lockbox dd{margin:0;font-weight:700;padding:8px 0;border-bottom:1px solid #EEF0EA;text-align:left;direction:ltr;unicode-bidi:plaintext}
+.sign .lockbox dl>:nth-last-child(-n+2){border-bottom:0}
+.sign .lockbox .chg{display:block;width:100%;min-height:44px;margin-top:8px;background:#F1F2EC;color:#1B241E;border:1px solid #D9DED3;font-size:15px}
+.sign .lockbox .chg small{display:block;font-weight:400;font-size:12px;color:#5A665D}
+.sign .editnote{margin:0;background:#FCEFD9;border-radius:8px;padding:10px 12px;font-size:14px}
+.sign .editnote button{min-height:36px;margin-top:6px;padding:0 12px;background:#fff;color:#1B241E;border:1px solid #D9DED3;font-size:14px}
