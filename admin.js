@@ -85,6 +85,8 @@ function inbox(){
   if(dups)add('⧉',dups===1?'הרשמה כפולה למחיקה':dups+' הרשמות כפולות למחיקה','אותו אדם נרשם פעמיים לאותו טיול','regs');
   if(flagged)add('⚠️',flagged===1?'נרשם אחד מסומן כבעייתי':flagged+' נרשמים מסומנים כבעייתיים','בטיולים הקרובים','regs');
   if(nu.length)add('👋',nu.length===1?'משתמש חדש באתר':nu.length+' משתמשים חדשים באתר',esc(nu.slice(0,4).map(function(u){return u.name||u.email}).join(' · ')),'users');
+  loadProducts(); var sc=staleCount();
+  if(sc)add('🟠',sc===1?'מחיר אחד לא עודכן מעל שבועיים':sc+' מחירים לא עודכנו מעל שבועיים','כדאי לבדוק ולעדכן','prices');
   if(exp)add('⏳',exp===1?'מודעה אחת עברה 30 יום':exp+' מודעות עברו 30 יום','אפשר להוריד או להשאיר','ads');
   return '<div class="card"><h2>לטיפול</h2>'+(it.length?it.join('')+((nr.length||nu.length)?'<button type="button" class="seenall" id="seenAll">סימון הכל כנקרא</button>':''):'<p class="empty" style="padding:8px 0">✓ אין שום דבר חדש. הכל מטופל</p>')+'</div>';
 }
@@ -230,22 +232,31 @@ function loadProducts(){
   Promise.all(PAGES.map(function(pg){return fetch(pg[0],{cache:'no-cache'}).then(function(r){return r.text()}).then(function(h){
     var d=new DOMParser().parseFromString(h,'text/html');
     return [].map.call(d.querySelectorAll('article[id]'),function(a){var b=a.querySelector('a[rel~="sponsored"]'),p=a.querySelector('p[style*="margin: auto 0 0"]'),im=a.querySelector('img');
-      return {page:pg[0],cat:pg[1],id:a.id,name:(a.querySelector('h2')||{}).textContent||'',link:b?b.getAttribute('href'):'',orig:p?p.textContent.trim():'',img:im?im.getAttribute('src'):''}}).filter(function(x){return x.link});
+      return {page:pg[0],cat:pg[1],id:a.id,name:(a.querySelector('h2')||{}).textContent||'',link:b?b.getAttribute('href'):'',upd0:a.getAttribute('data-upd')||'',orig:p?p.textContent.trim():'',img:im?im.getAttribute('src'):''}}).filter(function(x){return x.link});
   }).catch(function(){return []})}).concat(fetch(API_URL+'?action=prices').then(function(r){return r.json()}).then(function(j){PR=j.prices||{}}).catch(function(){PR={}})))
-  .then(function(L){PROD=[].concat.apply([],L.slice(0,PAGES.length)); if(TAB==='prices')draw()});
+  .then(function(L){PROD=[].concat.apply([],L.slice(0,PAGES.length)); if(TAB==='prices'||TAB==='home')draw()});
 }
 function storeOf(u){return /amazon|amzn/.test(u)?'אמזון':/aliexpress/.test(u)?'AliExpress':/ksp/.test(u)?'KSP':'חנות'}
+// גיל המחיר: מהעורך, ואם לא עודכן בו, מהתאריך שבו נכתב באתר. מעל שבועיים מסומן לבדיקה
+var STALE_DAYS=14;
+function updOf(x){return PR&&PR[x.link]&&PR[x.link].t&&PR[x.link].u||x.upd0||''}
+function ageOf(x){var m=String(updOf(x)).match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);if(!m)return 999;var y=+m[3];if(y<100)y+=2000;return Math.floor((Date.now()-new Date(y,m[2]-1,+m[1]).getTime())/864e5)}
+function staleCount(){return PROD&&PR?PROD.filter(function(x){return ageOf(x)>STALE_DAYS}).length:0}
 function pricesTab(){
   loadProducts();
   if(!PROD||!PROD.length||!PR) return '<div class="card"><p class="empty">טוען מוצרים…</p></div>';
-  var cat='';
-  return '<p class="upd" style="margin-top:0">משנים מחיר ולוחצים "שמירה". המחיר מתעדכן באתר מיד, בלי לחכות לאף אחד.</p>'+PROD.map(function(x,i){
-    var cur=PR[x.link]&&PR[x.link].t||x.orig, upd=PR[x.link]&&PR[x.link].u;
-    var h=(x.cat!==cat?'<h2 class="tripH">'+esc(x.cat)+'</h2>':''); cat=x.cat;
-    return h+'<div class="card prc"><div class="pt">'+(x.img?'<img src="'+esc(x.img)+'" alt="">':'')+'<span><b>'+esc(x.name)+'</b><small>'+storeOf(x.link)+(upd?' · עודכן '+esc(upd):'')+'</small></span></div>'+
+  function card(x,i){
+    var cur=PR[x.link]&&PR[x.link].t||x.orig, upd=updOf(x), age=ageOf(x), st=age>STALE_DAYS;
+    return '<div class="card prc'+(st?' stale':'')+'"><div class="pt">'+(x.img?'<img src="'+esc(x.img)+'" alt="">':'')+'<span><b>'+esc(x.name)+'</b><small>'+storeOf(x.link)+(upd?' · עודכן '+esc(upd):'')+(st?' <span class="tag old">'+(age>=999?'לבדיקה':'לפני '+age+' ימים')+'</span>':'')+'</small></span></div>'+
       '<div class="prow"><input type="text" data-pi="'+i+'" value="'+esc(cur)+'" aria-label="מחיר"><button type="button" class="b-ok" data-ps="'+i+'">שמירה</button></div>'+
       '<a class="pchk" href="'+esc(x.link)+'" target="_blank" rel="noopener">בדיקת המחיר בחנות ↗</a></div>';
-  }).join('');
+  }
+  var idx=PROD.map(function(x,i){return i}), old=idx.filter(function(i){return ageOf(PROD[i])>STALE_DAYS}).sort(function(a,b){return ageOf(PROD[b])-ageOf(PROD[a])}), fresh=idx.filter(function(i){return old.indexOf(i)<0});
+  var h='<p class="upd" style="margin-top:0">משנים מחיר ולוחצים "שמירה". המחיר מתעדכן באתר מיד, יחד עם תאריך העדכון.</p>';
+  h+=old.length?'<h2 class="tripH stl">🟠 לא עודכנו מעל שבועיים<small><b>'+old.length+' מוצרים</b> · הכי ישנים קודם</small></h2>'+old.map(function(i){return card(PROD[i],i)}).join(''):'<div class="card"><p class="empty" style="padding:6px 0">✓ כל המחירים עודכנו בשבועיים האחרונים</p></div>';
+  var cat='';
+  h+=fresh.map(function(i){var x=PROD[i],t=(x.cat!==cat?'<h2 class="tripH">'+esc(x.cat)+'</h2>':'');cat=x.cat;return t+card(x,i)}).join('');
+  return h;
 }
 function users(){
   var nu=D.userList.filter(function(u){return u.ft&&u.ft>PREV.users}).length;
@@ -278,9 +289,9 @@ function wire(){
   }});
   wireInstall();
   [].forEach.call(app.querySelectorAll('[data-ps]'),function(b){b.onclick=function(){
-    var x=PROD[+b.dataset.ps], v=app.querySelector('[data-pi="'+b.dataset.ps+'"]').value.trim(); if(v===x.orig&&!PR[x.link])v='';
+    var x=PROD[+b.dataset.ps], v=app.querySelector('[data-pi="'+b.dataset.ps+'"]').value.trim()||x.orig; // גם שמירה של אותו מחיר נחשבת בדיקה ומעדכנת את התאריך
     b.disabled=true; b.textContent='שומר…';
-    post({action:'adminPrice',idToken:AUTH.get().t,link:x.link,text:v===x.orig?'':v}).then(function(j){PR=j.prices;draw();toast('✓ המחיר עודכן באתר')})
+    post({action:'adminPrice',idToken:AUTH.get().t,link:x.link,text:v}).then(function(j){PR=j.prices;draw();toast('✓ המחיר והתאריך עודכנו באתר')})
     .catch(function(e){b.disabled=false;b.textContent='שמירה';toast('לא נשמר ('+e.message+')')});
   }});
   [].forEach.call(app.querySelectorAll('[data-later]'),function(b){b.onclick=function(){
