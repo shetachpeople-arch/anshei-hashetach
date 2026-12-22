@@ -7,7 +7,7 @@ var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-25';
+var VERSION = 'site-26';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
@@ -672,3 +672,43 @@ function setup() {
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo', { muteHttpExceptions: true }); // מבקש הרשאה לבדיקת כניסה
 }
 
+
+/* ---------- עדכון עצמי מ-GitHub (בלי העתק-הדבק ובלי לחיצה על "פריסה") ----------
+   הקוד המעודכן נמצא בריפו של האתר: server/Code.gs. כל 10 דקות הסקריפט בודק אם יש גרסה חדשה,
+   ואם כן: מעדכן את עצמו, יוצר גרסה ומעדכן את הפריסה הקיימת (אותה כתובת, בלי לשנות כלום באתר).
+   התקנה חד-פעמית: להפעיל את Apps Script API בהגדרות, ולהריץ פעם אחת את setupAutoUpdate. */
+var UPDATE_URL = 'https://raw.githubusercontent.com/shetachpeople-arch/anshei-hashetach/main/server/Code.gs';
+var DEPLOYMENT_ID = 'AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ';
+function setupAutoUpdate() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'selfUpdate') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('selfUpdate').timeBased().everyMinutes(10).create();
+  return selfUpdate(true);
+}
+function selfUpdate(force) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return 'busy';
+  try {
+    var r = UrlFetchApp.fetch(UPDATE_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) return 'no file';
+    var code = r.getContentText();
+    var m = code.match(/var VERSION = '([^']+)'/);
+    if (!m || (m[1] === VERSION && force !== true)) return 'up to date (' + VERSION + ')';
+    // בדיקות בטיחות: הקובץ חייב להיות הסקריפט המלא, כולל מנגנון העדכון עצמו
+    if (code.indexOf('function doPost') < 0 || code.indexOf('function selfUpdate') < 0 || code.length < 20000) return 'rejected';
+    var id = ScriptApp.getScriptId(), base = 'https://script.googleapis.com/v1/projects/' + id;
+    var h = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
+    var api = function (method, path, body) {
+      var res = UrlFetchApp.fetch(base + path, { method: method, headers: h, contentType: 'application/json', payload: body ? JSON.stringify(body) : undefined, muteHttpExceptions: true });
+      if (res.getResponseCode() >= 300) throw new Error(method + ' ' + path + ': ' + res.getContentText().slice(0, 300));
+      return JSON.parse(res.getContentText() || '{}');
+    };
+    var files = api('get', '/content').files;
+    var done = false;
+    files.forEach(function (f) { if (!done && f.type === 'SERVER_JS') { f.source = code; done = true; } });
+    if (!done) throw new Error('no code file');
+    api('put', '/content', { files: files });
+    var v = api('post', '/versions', { description: m[1] });
+    api('put', '/deployments/' + DEPLOYMENT_ID, { deploymentConfig: { scriptId: id, versionNumber: v.versionNumber, manifestFileName: 'appsscript', description: m[1] } });
+    console.log('updated ' + VERSION + ' -> ' + m[1]);
+    return 'updated to ' + m[1];
+  } finally { lock.releaseLock(); }
+}
