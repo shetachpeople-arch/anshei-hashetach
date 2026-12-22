@@ -7,7 +7,7 @@ var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-27';
+var VERSION = 'site-28';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
@@ -140,6 +140,7 @@ function registerLocked(d, email, f) {
       attachments: [pdf]
     });
     termsSheet().appendRow([new Date(), email, "'" + f.name, "'" + f.phone, "'" + f.make, "'" + f.model, "'" + f.plate]);
+    saveTerms_(pdf, f.name, email);
   } else {
     var info = termsInfo(email);
     if (!info) throw new Error('צריך לחתום על התקנון לפני ההרשמה הראשונה');
@@ -673,4 +674,14 @@ function setup() {
   var sh = sheet(); if (sh.getRange(1, 17).getValue() !== 'מייל') sh.getRange(1, 17).setValue('מייל');
   folder(); adminKey();
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo', { muteHttpExceptions: true }); // מבקש הרשאה לבדיקת כניסה
+}
+
+/* ---------- ארכיון תקנונים חתומים בדרייב ---------- */
+// כל תקנון שנחתם נשמר גם בתיקייה "אנשי השטח - תקנונים חתומים" (פרטית, רק בדרייב של המנהל)
+var TERMS_FOLDER_ID = '1JoUh6VQmN93fUFbPfAjWc1UrZPYTeWXb';
+function saveTerms_(pdf, name, email) {
+  try {
+    var d = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
+    DriveApp.getFolderById(TERMS_FOLDER_ID).createFile(pdf.copyBlob().setName('תקנון - ' + name + ' - ' + email + ' - ' + d + '.pdf'));
+  } catch (e) { console.error('saveTerms', e); } // לא עוצר את ההרשמה אם הדרייב לא זמין
 }
