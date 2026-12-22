@@ -116,6 +116,9 @@ function register(d) {
   f.make = clean(d.make, 60); f.model = clean(d.model, 80);
   f.pax = Math.max(0, Math.min(5, parseInt(d.pax, 10) || 0)) || '';
   if (closedTrips().indexOf(f.trip) >= 0) throw new Error('ההרשמה לטיול הזה סגורה, השיירה מלאה');
+  // טיול נפתח להרשמה רק כשהמנהל פותח אותו (סימון "פתוח: <טיול>"), כמו באתר
+  var ct = closedTrips(), hasMarks = ct.some(function (x) { return String(x).indexOf('פתוח: ') === 0; });
+  if (hasMarks && ct.indexOf('פתוח: ' + f.trip) < 0) throw new Error('ההרשמה לטיול הזה עוד לא נפתחה');
   // הרשמה אחת לכל משתמש לכל טיול: נעילה מונעת כפילות גם בלחיצה כפולה
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
