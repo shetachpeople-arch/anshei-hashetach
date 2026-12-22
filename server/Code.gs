@@ -114,7 +114,7 @@ function register(d) {
     if (!f[k]) throw new Error('missing ' + k);
   });
   f.make = clean(d.make, 60); f.model = clean(d.model, 80);
-  f.pax = Math.max(0, Math.min(20, parseInt(d.pax, 10) || 0)) || '';
+  f.pax = Math.max(0, Math.min(5, parseInt(d.pax, 10) || 0)) || '';
   if (closedTrips().indexOf(f.trip) >= 0) throw new Error('ההרשמה לטיול הזה סגורה, השיירה מלאה');
   // הרשמה אחת לכל משתמש לכל טיול: נעילה מונעת כפילות גם בלחיצה כפולה
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
