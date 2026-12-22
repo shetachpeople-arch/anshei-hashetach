@@ -8,7 +8,9 @@ function toast(t){var e=document.getElementById('ptoast');if(!e){e=document.crea
 // מחירים מעודכנים מלוח הניהול (נשמרים בגיליון), לפי קישור הקנייה
 var PRICES=null, priceWait=[];
 function priceLine(card){var b=card.querySelector('a[rel~="sponsored"]');var p=card.querySelector('p[style*="margin: auto 0 0"]');return b&&p?[b.getAttribute('href'),p]:null}
-function applyPrice(card){if(!PRICES){priceWait.push(card);return}var x=priceLine(card);if(x&&PRICES[x[0]]&&PRICES[x[0]].t)x[1].textContent=PRICES[x[0]].t}
+// תאריך עדכון המחיר: מהעורך בלוח הניהול, ואם לא עודכן שם, התאריך שבו המחיר נכתב באתר
+function setUpd(card,u){var x=priceLine(card);if(!x)return;var d=u||card.dataset.upd;if(!d)return;var e=card.querySelector('.pupd');if(!e){e=document.createElement('p');e.className='pupd';x[1].parentNode.insertBefore(e,x[1].nextSibling)}e.textContent='המחיר עודכן ב-'+d}
+function applyPrice(card){if(!PRICES){setUpd(card);priceWait.push(card);return}var x=priceLine(card),P=x&&PRICES[x[0]];if(P&&P.t)x[1].textContent=P.t;setUpd(card,P&&P.t?P.u:'')}
 if(window.API_URL)fetch(API_URL+'?action=prices').then(function(r){return r.json()}).then(function(j){PRICES=j.prices||{};priceWait.splice(0).forEach(applyPrice)}).catch(function(){PRICES={};priceWait=[]});
 function enhance(card,url){
   if(card.dataset.pc) return; card.dataset.pc='1'; applyPrice(card);
