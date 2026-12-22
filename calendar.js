@@ -25,9 +25,11 @@ function closedList(){
   if(!window.API_URL) return Promise.resolve([]);
   return fetch(API_URL+'?action=regInfo&_='+Date.now()).then(function(r){return r.json()}).then(function(j){return j.closed||[]}).catch(function(){return []});
 }
-// הטיול הקרוב פתוח להרשמה כברירת מחדל. טיולים אחריו סגורים עד שהמנהל פותח אותם (נשמר כ"פתוח: <טיול>")
+// כל טיול סגור להרשמה עד שהמנהל פותח אותו (נשמר כ"פתוח: <טיול>"), גם כשהוא הופך לטיול הקרוב.
+// מעבר: כל עוד לא נפתח אף טיול בשיטה החדשה, הטיול הקרוב נשאר פתוח כמו קודם
 var OPENP='פתוח: ';
-function isOpen(t,i,closed){var L=label(t);if(closed.indexOf(L)>=0)return false;return i===0||closed.indexOf(OPENP+L)>=0}
+function isOpen(t,i,closed){var L=label(t);if(closed.indexOf(L)>=0)return false;if(closed.indexOf(OPENP+L)>=0)return true;
+  return i===0&&!closed.some(function(x){return x.indexOf(OPENP)===0})}
 window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,isOpen:isOpen,OPENP:OPENP};
 
 // בדף ההרשמה: רק הטיול הקרוב, בלי אפשרות לשנות
@@ -91,7 +93,7 @@ function candidates(t){
   (t.name||'').split(/\s+/).forEach(function(w){if(/^(טיול|אנשי|השטח|בדיקה)$/.test(w)) return; if(w.length>3) w=w.replace(/^ל/,''); if(w.length>2) c.push(w)});
   return c.slice(0,6);
 }
-function weather(t,today,out){
+function weather(t,today,out,pre){
   var d=dayDiff(t.date,today);
   if(d<0||d>14) return;
   var list=candidates(t);
@@ -105,8 +107,8 @@ function weather(t,today,out){
     var D=w.daily; if(!D||!D.time||!D.time.length) throw 0;
     var txt=(WX[D.weathercode[0]]||'')+' · '+Math.round(D.temperature_2m_min[0])+'°–'+Math.round(D.temperature_2m_max[0])+'°';
     if(D.precipitation_probability_max&&D.precipitation_probability_max[0]!=null) txt+=' · סיכוי לגשם '+D.precipitation_probability_max[0]+'%';
-    out.textContent='תחזית ליום הטיול: '+txt;
-  }).catch(function(){ if(/[?&]debug=1/.test(location.search)) out.textContent='אין תחזית: לא נמצא מיקום ('+list.join(' / ')+')' });
+    out.textContent=(pre==null?'תחזית ליום הטיול: ':pre)+txt;
+  }).catch(function(){ if(pre!=null) out.textContent=''; if(/[?&]debug=1/.test(location.search)) out.textContent='אין תחזית: לא נמצא מיקום ('+list.join(' / ')+')' });
 }
 function draw(trips){
   var today=todayK(); trips=upcoming(trips);
@@ -127,14 +129,20 @@ function draw(trips){
     var sec=el('div'); sec.className='moretrips'; sec.appendChild(el('h3','הטיולים הבאים'));
     more.forEach(function(m){
       var c=el('div'); c.className='mtrip';
-      var info=el('div'); info.appendChild(el('strong',m.name)); info.appendChild(el('span',range(m)+(m.place?' · '+m.place:''))); c.appendChild(info);
-      var st=el('span','ההרשמה תיפתח בהמשך'); st.className='soon'; c.appendChild(st); btns.push([m,st]);
+      var info=el('div'); info.appendChild(el('strong',m.name));
+      var sm=function(k){return new Date(k+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric'})};
+      info.appendChild(el('span',sm(m.date)+(m.end&&m.end!==m.date?' עד '+sm(m.end):'')+(m.place?' · '+m.place:'')));
+      var w=el('span'); w.className='mwx'; info.appendChild(w);
+      if(dayDiff(m.date,today)>14) w.textContent='🌤️ תחזית תופיע כשבועיים לפני'; else {w.textContent='🌤️ טוען תחזית…'; weather(m,today,w,'🌤️ ')}
+      c.appendChild(info);
+      var st=el('span','הרשמה בקרוב'); st.className='soon'; c.appendChild(st); btns.push([m,st]);
       sec.appendChild(c);
     });
     box.appendChild(sec);
   }
   closedList().then(function(c){
     if(c.indexOf(label(t))>=0){var full=el('span','השיירה מלאה · ההרשמה סגורה'); full.className='join full'; go.replaceWith(full)}
+    else if(!isOpen(t,0,c)){var soon=el('span','ההרשמה תיפתח בקרוב'); soon.className='join full'; go.replaceWith(soon)}
     btns.forEach(function(x,i){ if(!isOpen(x[0],i+1,c)) return;
       var a=el('a','הרשמה'); a.className='mjoin'; a.href='register.html?t='+x[0].date; x[1].replaceWith(a); });
   });

@@ -65,6 +65,7 @@ function draw(){
   if(TAB==='users'){if(!PREV.usersHold){PREV.users=SEEN.users;PREV.usersHold=1}markSeen('users')}else PREV.usersHold=0;
   badge('pn',D.pending.length); badge('rn',newRegs().length); badge('un',newUsers().length);
   var h='<p class="upd">עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</p>';
+  migrate();
   if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+home();
   if(TAB==='pending') h+=pending();
   if(TAB==='ads') h+=ads();
@@ -155,17 +156,23 @@ function applyQ(){var q=Q.trim().toLowerCase();[].forEach.call(app.querySelector
 function applyUQ(){var q=UQ.trim().toLowerCase();[].forEach.call(app.querySelectorAll('.urow'),function(c){c.hidden=!!q&&c.dataset.s.indexOf(q)<0})}
 // נעילת ההרשמה לטיול הקרוב
 function lockCard(){
-  if(!NEXT) return '';
+  if(!NEXT||!openL(NEXT,0)&&(D.closed||[]).indexOf(NEXT)<0) return '';
   var closed=(D.closed||[]).indexOf(NEXT)>=0, S=nextSummary();
   return '<div class="card lock'+(closed?' on':'')+'"><div class="lk"><span class="li">'+(closed?'🔒':'🟢')+'</span><span><small>הטיול הקרוב · '+S.v+' כלים'+(S.p?' · '+S.p+' אנשים'+(S.unk?' (+'+S.unk+' לא ציינו)':''):'')+'</small><b>'+esc(NEXT)+'</b><em>'+(closed?'ההרשמה נעולה, השיירה מלאה':'ההרשמה פתוחה')+'</em></span></div>'+
     '<button type="button" id="lockBtn" class="'+(closed?'b-ok':'b-no')+'">'+(closed?'פתיחת ההרשמה מחדש':'נעילת ההרשמה (השיירה מלאה)')+'</button></div>';
 }
-// הטיולים שאחרי הקרוב: ההרשמה סגורה עד שפותחים
+// פתיחת הרשמה: כל טיול סגור עד שפותחים אותו כאן (גם הטיול הקרוב)
+function tripsAll(){return NEXT?[NEXT].concat(LATER):[]}
+function hasMarks(){return (D.closed||[]).some(function(x){return x.indexOf(TRIPAPI.OPENP)===0})}
+function openL(L,i){var C=D.closed||[];if(C.indexOf(L)>=0)return false;return C.indexOf(TRIPAPI.OPENP+L)>=0||(i===0&&!hasMarks())}
+// מעבר חד-פעמי: הטיול הקרוב שהיה פתוח בשיטה הישנה נשאר פתוח
+var MIGR=0;
+function migrate(){if(MIGR||!D||!NEXT||!window.TRIPAPI)return;MIGR=1;if(hasMarks()||(D.closed||[]).indexOf(NEXT)>=0)return;
+  post({action:'adminLock',idToken:AUTH.get().t,trip:TRIPAPI.OPENP+NEXT,closed:true}).then(function(j){D.closed=j.closed;draw()}).catch(function(){MIGR=0})}
 function laterCard(){
-  if(!LATER.length) return '';
-  var P=TRIPAPI.OPENP, C=D.closed||[];
-  return '<div class="card"><h2>הטיולים הבאים</h2>'+LATER.map(function(L,i){var op=C.indexOf(P+L)>=0&&C.indexOf(L)<0;
-    return '<div class="row later"><span><b>'+esc(L)+'</b><small>'+(op?'🟢 ההרשמה פתוחה':'⏸️ ההרשמה סגורה, תיפתח כשתחליט')+'</small></span><button type="button" class="'+(op?'b-no':'b-ok')+'" data-later="'+i+'">'+(op?'סגירה':'פתיחת ההרשמה')+'</button></div>'}).join('')+'</div>';
+  var A=tripsAll(); if(!A.length) return '';
+  return '<div class="card"><h2>פתיחת הרשמה לטיולים</h2><p class="m" style="margin:-4px 0 6px;font-size:13px;color:var(--muted)">ההרשמה לכל טיול סגורה עד שאתה פותח אותה</p>'+A.map(function(L,i){var op=openL(L,i),full=(D.closed||[]).indexOf(L)>=0;
+    return '<div class="row later"><span><b>'+esc(L)+'</b><small>'+(i===0?'הטיול הקרוב · ':'')+(full?'🔒 נעולה, השיירה מלאה':op?'🟢 ההרשמה פתוחה':'⏸️ ההרשמה סגורה')+'</small></span><button type="button" class="'+(op?'b-no':'b-ok')+'" data-later="'+i+'">'+(op?'סגירה':'פתיחת ההרשמה')+'</button></div>'}).join('')+'</div>';
 }
 // סימון משתתפים שהבריזו: לפי מייל או טלפון
 function digits(p){return String(p||'').replace(/\D/g,'').slice(-9)}
@@ -277,12 +284,12 @@ function wire(){
     .catch(function(e){b.disabled=false;b.textContent='שמירה';toast('לא נשמר ('+e.message+')')});
   }});
   [].forEach.call(app.querySelectorAll('[data-later]'),function(b){b.onclick=function(){
-    var L=LATER[+b.dataset.later], P=TRIPAPI.OPENP, C=D.closed||[], op=C.indexOf(P+L)>=0;
+    var i=+b.dataset.later, L=tripsAll()[i], P=TRIPAPI.OPENP, op=openL(L,i);
     b.disabled=true; b.textContent='שומר…';
     var done=function(j){D.closed=j.closed;draw();toast(op?'⏸️ ההרשמה ל'+L+' נסגרה':'✓ ההרשמה ל'+L+' נפתחה')};
     var fail=function(e){b.disabled=false;toast('לא הצלחנו לעדכן ('+e.message+')');draw()};
     // פתיחה: מוסיפים סימון "פתוח" ומורידים נעילה אם הייתה. סגירה: מורידים את הסימון
-    post({action:'adminLock',idToken:AUTH.get().t,trip:P+L,closed:!op}).then(function(j){
+    (op&&i===0&&!hasMarks()?post({action:'adminLock',idToken:AUTH.get().t,trip:P+'-',closed:true}):post({action:'adminLock',idToken:AUTH.get().t,trip:P+L,closed:!op})).then(function(j){
       if(!op&&(j.closed||[]).indexOf(L)>=0) return post({action:'adminLock',idToken:AUTH.get().t,trip:L,closed:false});
       return j;
     }).then(done).catch(fail);
