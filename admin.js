@@ -1,7 +1,7 @@
 // לוח ניהול: אישור מודעות, הרשמות, משתמשים וסטטיסטיקות. כל פעולה נבדקת בשרת מול חשבון המנהל.
 (function(){
 var ADMIN='shetachpeople@gmail.com', app=document.getElementById('app'), tabs=document.getElementById('tabs');
-var D=null, TAB='home', tripF=null, NEXT=null, Q='', UQ='';
+var D=null, TAB='home', tripF=null, NEXT=null, LATER=[], Q='', UQ='';
 // מה כבר ראיתי: נשמר בטלפון, כדי לסמן "חדש" על הרשמות ומשתמשים שנוספו מאז
 var SEEN=(function(){try{return JSON.parse(localStorage.getItem('admSeen'))||null}catch(e){return null}})()||{regs:Date.now()-3*864e5,users:Date.now()-3*864e5};
 var PREV={regs:SEEN.regs,users:SEEN.users};
@@ -65,10 +65,10 @@ function draw(){
   if(TAB==='users'){if(!PREV.usersHold){PREV.users=SEEN.users;PREV.usersHold=1}markSeen('users')}else PREV.usersHold=0;
   badge('pn',D.pending.length); badge('rn',newRegs().length); badge('un',newUsers().length);
   var h='<p class="upd">עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</p>';
-  if(TAB==='home') h+=install()+inbox()+lockCard()+home();
+  if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+home();
   if(TAB==='pending') h+=pending();
   if(TAB==='ads') h+=ads();
-  if(TAB==='regs') h+=lockCard()+regs();
+  if(TAB==='regs') h+=lockCard()+laterCard()+regs();
   if(TAB==='users') h+=users();
   if(TAB==='prices') h+=pricesTab();
   app.innerHTML=h; wire(); window.scrollTo(0,0);
@@ -159,6 +159,13 @@ function lockCard(){
   var closed=(D.closed||[]).indexOf(NEXT)>=0, S=nextSummary();
   return '<div class="card lock'+(closed?' on':'')+'"><div class="lk"><span class="li">'+(closed?'🔒':'🟢')+'</span><span><small>הטיול הקרוב · '+S.v+' כלים'+(S.p?' · '+S.p+' אנשים'+(S.unk?' (+'+S.unk+' לא ציינו)':''):'')+'</small><b>'+esc(NEXT)+'</b><em>'+(closed?'ההרשמה נעולה, השיירה מלאה':'ההרשמה פתוחה')+'</em></span></div>'+
     '<button type="button" id="lockBtn" class="'+(closed?'b-ok':'b-no')+'">'+(closed?'פתיחת ההרשמה מחדש':'נעילת ההרשמה (השיירה מלאה)')+'</button></div>';
+}
+// הטיולים שאחרי הקרוב: ההרשמה סגורה עד שפותחים
+function laterCard(){
+  if(!LATER.length) return '';
+  var P=TRIPAPI.OPENP, C=D.closed||[];
+  return '<div class="card"><h2>הטיולים הבאים</h2>'+LATER.map(function(L,i){var op=C.indexOf(P+L)>=0&&C.indexOf(L)<0;
+    return '<div class="row later"><span><b>'+esc(L)+'</b><small>'+(op?'🟢 ההרשמה פתוחה':'⏸️ ההרשמה סגורה, תיפתח כשתחליט')+'</small></span><button type="button" class="'+(op?'b-no':'b-ok')+'" data-later="'+i+'">'+(op?'סגירה':'פתיחת ההרשמה')+'</button></div>'}).join('')+'</div>';
 }
 // סימון משתתפים שהבריזו: לפי מייל או טלפון
 function digits(p){return String(p||'').replace(/\D/g,'').slice(-9)}
@@ -269,6 +276,17 @@ function wire(){
     post({action:'adminPrice',idToken:AUTH.get().t,link:x.link,text:v===x.orig?'':v}).then(function(j){PR=j.prices;draw();toast('✓ המחיר עודכן באתר')})
     .catch(function(e){b.disabled=false;b.textContent='שמירה';toast('לא נשמר ('+e.message+')')});
   }});
+  [].forEach.call(app.querySelectorAll('[data-later]'),function(b){b.onclick=function(){
+    var L=LATER[+b.dataset.later], P=TRIPAPI.OPENP, C=D.closed||[], op=C.indexOf(P+L)>=0;
+    b.disabled=true; b.textContent='שומר…';
+    var done=function(j){D.closed=j.closed;draw();toast(op?'⏸️ ההרשמה ל'+L+' נסגרה':'✓ ההרשמה ל'+L+' נפתחה')};
+    var fail=function(e){b.disabled=false;toast('לא הצלחנו לעדכן ('+e.message+')');draw()};
+    // פתיחה: מוסיפים סימון "פתוח" ומורידים נעילה אם הייתה. סגירה: מורידים את הסימון
+    post({action:'adminLock',idToken:AUTH.get().t,trip:P+L,closed:!op}).then(function(j){
+      if(!op&&(j.closed||[]).indexOf(L)>=0) return post({action:'adminLock',idToken:AUTH.get().t,trip:L,closed:false});
+      return j;
+    }).then(done).catch(fail);
+  }});
   if($('lockBtn'))$('lockBtn').onclick=function(){
     var b=this, closed=(D.closed||[]).indexOf(NEXT)>=0;
     if(!closed&&!b.classList.contains('sure')){b.classList.add('sure');b.textContent='לנעול? לחצו שוב';return}
@@ -289,7 +307,7 @@ window.addEventListener('popstate',function(e){
 });
 $('refresh').onclick=load;
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&Date.now()-D.at>60000)load()});
-if(window.TRIPAPI)TRIPAPI.load().then(function(l){if(l.length){NEXT=TRIPAPI.label(l[0]);if(D)draw()}}).catch(function(){});
+if(window.TRIPAPI)TRIPAPI.load().then(function(l){if(l.length){NEXT=TRIPAPI.label(l[0]);LATER=l.slice(1,4).map(TRIPAPI.label);if(D)draw()}}).catch(function(){});
 AUTH.on(function(){load()});
 load();
 })();

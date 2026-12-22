@@ -25,17 +25,24 @@ function closedList(){
   if(!window.API_URL) return Promise.resolve([]);
   return fetch(API_URL+'?action=regInfo&_='+Date.now()).then(function(r){return r.json()}).then(function(j){return j.closed||[]}).catch(function(){return []});
 }
-window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList};
+// הטיול הקרוב פתוח להרשמה כברירת מחדל. טיולים אחריו סגורים עד שהמנהל פותח אותם (נשמר כ"פתוח: <טיול>")
+var OPENP='פתוח: ';
+function isOpen(t,i,closed){var L=label(t);if(closed.indexOf(L)>=0)return false;return i===0||closed.indexOf(OPENP+L)>=0}
+window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,isOpen:isOpen,OPENP:OPENP};
 
 // בדף ההרשמה: רק הטיול הקרוב, בלי אפשרות לשנות
 var field=document.getElementById('d');
 if(field){
   field.readOnly=true; field.value=''; field.placeholder='טוען את הטיול הקרוב…'; field.classList.add('locked');
   loadTrips(CAL_ID).then(function(list){
-    if(list.length){field.value=label(list[0]); field.classList.remove('bad'); field.placeholder='';
-      closedList().then(function(c){ if(c.indexOf(field.value)<0) return;
-        var n=document.createElement('div'); n.className='regfull';
-        n.innerHTML='<div class="v">🚙</div><h2>השיירה מלאה</h2><p>ההרשמה ל<b></b> נסגרה, כי כל המקומות כבר תפוסים.</p><p>מקווים לראות אתכם בטיול הבא! עדכונים על טיולים חדשים מגיעים קודם בקבוצת הוואטסאפ.</p><a href="https://chat.whatsapp.com/Cq5MzI6njIgBBiydEVZkpB" target="_blank" rel="noopener">לקבוצת הוואטסאפ</a>';
+    if(list.length){
+      var q=new URLSearchParams(location.search).get('t'), idx=0;
+      list.forEach(function(t,i){if(q&&t.date===q&&!idx)idx=i});
+      var t=list[idx]; field.value=label(t); field.classList.remove('bad'); field.placeholder='';
+      closedList().then(function(c){ if(isOpen(t,idx,c)) return;
+        var full=c.indexOf(field.value)>=0, n=document.createElement('div'); n.className='regfull';
+        n.innerHTML=full?'<div class="v">🚙</div><h2>השיירה מלאה</h2><p>ההרשמה ל<b></b> נסגרה, כי כל המקומות כבר תפוסים.</p><p>מקווים לראות אתכם בטיול הבא! עדכונים על טיולים חדשים מגיעים קודם בקבוצת הוואטסאפ.</p><a href="https://chat.whatsapp.com/Cq5MzI6njIgBBiydEVZkpB" target="_blank" rel="noopener">לקבוצת הוואטסאפ</a>'
+          :'<div class="v">🗓️</div><h2>ההרשמה עוד לא נפתחה</h2><p>ההרשמה ל<b></b> תיפתח בהמשך.</p><p>נעדכן בקבוצת הוואטסאפ ברגע שהיא נפתחת.</p><a href="https://chat.whatsapp.com/Cq5MzI6njIgBBiydEVZkpB" target="_blank" rel="noopener">לקבוצת הוואטסאפ</a>';
         n.querySelector('b').textContent=field.value;
         var f=document.getElementById('rf'); f.parentNode.insertBefore(n,f); document.body.classList.add('regclosed');
       });
@@ -114,8 +121,23 @@ function draw(trips){
   var go=el('a','הרשמה לטיול'); go.className='join';
   go.href='register.html';
   card.appendChild(go); box.appendChild(card);
-  closedList().then(function(c){ if(c.indexOf(label(t))<0) return;
-    var full=el('span','השיירה מלאה · ההרשמה סגורה'); full.className='join full'; go.replaceWith(full); });
+  // שלושת הטיולים שאחריו
+  var more=trips.slice(1,4), btns=[];
+  if(more.length){
+    var sec=el('div'); sec.className='moretrips'; sec.appendChild(el('h3','הטיולים הבאים'));
+    more.forEach(function(m){
+      var c=el('div'); c.className='mtrip';
+      var info=el('div'); info.appendChild(el('strong',m.name)); info.appendChild(el('span',range(m)+(m.place?' · '+m.place:''))); c.appendChild(info);
+      var st=el('span','ההרשמה תיפתח בהמשך'); st.className='soon'; c.appendChild(st); btns.push([m,st]);
+      sec.appendChild(c);
+    });
+    box.appendChild(sec);
+  }
+  closedList().then(function(c){
+    if(c.indexOf(label(t))>=0){var full=el('span','השיירה מלאה · ההרשמה סגורה'); full.className='join full'; go.replaceWith(full)}
+    btns.forEach(function(x,i){ if(!isOpen(x[0],i+1,c)) return;
+      var a=el('a','הרשמה'); a.className='mjoin'; a.href='register.html?t='+x[0].date; x[1].replaceWith(a); });
+  });
 }
 function fail(){ box.textContent='לא הצלחנו לטעון את הטיולים כרגע. נסו לרענן את הדף.' }
 loadTrips(CAL, /[?&]debug=1/.test(location.search)?function(j){var pre=el('pre',(j.items||[]).map(function(e){return (e.status||'?')+' | '+(e.summary||'')+' | '+((e.start&&(e.start.date||e.start.dateTime))||'')+' | loc='+(e.location||'-')+' | '+(e.updated||'')}).join('\n')||'(אין אירועים)'); pre.style.cssText='direction:ltr;text-align:left;font-size:12px;white-space:pre-wrap;background:#fff;padding:8px;margin:8px 0'; box.parentNode.appendChild(pre)}:null).then(draw).catch(fail);
