@@ -132,8 +132,6 @@ function draw(trips){
       var info=el('div'); info.appendChild(el('strong',m.name));
       var sm=function(k){return new Date(k+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric'})};
       info.appendChild(el('span',sm(m.date)+(m.end&&m.end!==m.date?' עד '+sm(m.end):'')+(m.place?' · '+m.place:'')));
-      var w=el('span'); w.className='mwx'; info.appendChild(w);
-      if(dayDiff(m.date,today)>14) w.textContent='🌤️ תחזית תופיע כשבועיים לפני'; else {w.textContent='🌤️ טוען תחזית…'; weather(m,today,w,'🌤️ ')}
       c.appendChild(info);
       var st=el('span','הרשמה בקרוב'); st.className='soon'; c.appendChild(st); btns.push([m,st]);
       sec.appendChild(c);
