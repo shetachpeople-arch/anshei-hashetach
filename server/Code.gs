@@ -7,7 +7,7 @@ var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-23';
+var VERSION = 'site-25';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
@@ -24,6 +24,7 @@ function doGet(e) {
     if (p.action === 'listings') return json({ ok: true, items: listings() });
     if (p.action === 'regInfo') return json({ ok: true, closed: closedTrips() });
     if (p.action === 'prices') return json({ ok: true, prices: priceMap() });
+    if (p.action === 'adImg') return json(adImage(p.id));
     if (p.action === 'approve' || p.action === 'reject') return adminPage(p);
   } catch (err) { console.error(err); return json({ ok: false, error: String(err.message || err) }); }
   return ContentService.createTextOutput('OK - הסקריפט פעיל (' + VERSION + ')');
@@ -67,17 +68,26 @@ function doPost(e) {
 function termsSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('תקנונים');
   if (!sh) { sh = ss.insertSheet('תקנונים'); sh.appendRow(['תאריך חתימה', 'מייל', 'שם', 'טלפון']); sh.setFrozenRows(1); }
+  if (sh.getLastColumn() < 7) sh.getRange(1, 5, 1, 3).setValues([['יצרן', 'דגם', 'מספר רישוי']]);
   return sh;
 }
 // חתם על התקנון? (בלשונית התקנונים, או נרשם בעבר לטיול, כשהחתימה הייתה חלק מכל הרשמה)
 function termsInfo(email) {
   email = String(email || '').toLowerCase(); if (!email) return null;
-  var out = null, t = termsSheet().getDataRange().getValues();
-  for (var i = 1; i < t.length; i++) if (String(t[i][1]).toLowerCase() === email) out = { date: t[i][0] instanceof Date ? Utilities.formatDate(t[i][0], 'Asia/Jerusalem', 'dd.MM.yyyy') : '' };
+  var c = function (x) { return String(x == null ? '' : x).replace(/^'/, '').trim(); };
+  var fmt = function (x) { return Utilities.formatDate(x, 'Asia/Jerusalem', 'dd.MM.yyyy'); };
+  var tRow = null, t = termsSheet().getDataRange().getValues();
+  for (var i = 1; i < t.length; i++) if (String(t[i][1]).toLowerCase() === email) tRow = t[i];
   var last = null, v = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0].getDataRange().getValues();
   for (var r = 0; r < v.length; r++) if (v[r][0] instanceof Date && String(v[r][6] || '').toLowerCase() === email) last = v[r];
-  if (!out && last) out = { date: Utilities.formatDate(last[0], 'Asia/Jerusalem', 'dd.MM.yyyy') };
-  if (out && last) { var c = function (x) { return String(x || '').replace(/^'/, ''); }; out.name = c(last[2]); out.phone = c(last[3]); out.vehicle = c(last[4]); out.plate = c(last[5]); }
+  if (!tRow && !last) return null;
+  var out = { date: tRow && tRow[0] instanceof Date ? fmt(tRow[0]) : (last ? fmt(last[0]) : '') };
+  // הפרטים מההרשמה האחרונה, ואם התקנון נחתם מחדש אחריה עם פרטים חדשים, הפרטים מהתקנון
+  if (last) { out.name = c(last[2]); out.phone = c(last[3]); out.vehicle = c(last[4]); out.plate = c(last[5]); out.make = c(last[9]); out.model = c(last[10]); }
+  if (tRow && c(tRow[4]) && (!last || !(last[0] instanceof Date) || (tRow[0] instanceof Date && tRow[0].getTime() > last[0].getTime()))) {
+    out.name = c(tRow[2]); out.phone = c(tRow[3]); out.make = c(tRow[4]); out.model = c(tRow[5]); out.plate = c(tRow[6]); out.vehicle = (out.make + ' ' + out.model).trim();
+  }
+  if (tRow && !out.name) { out.name = c(tRow[2]); out.phone = c(tRow[3]); }
   return out;
 }
 // כבר רשום לטיול הזה (ולא ביטל)?
@@ -93,7 +103,7 @@ function termsStatus(d) {
   var email = verifyUser(d.idToken);
   if (!email) throw new Error('צריך להתחבר מחדש');
   var t = termsInfo(email);
-  return { ok: true, signed: !!t, info: t || {}, registered: d.trip ? isRegistered(email, String(d.trip)) : false };
+  return { ok: true, v: 25, signed: !!t, info: t || {}, registered: d.trip ? isRegistered(email, String(d.trip)) : false };
 }
 function register(d) {
   var email = verifyUser(d.idToken);
@@ -103,6 +113,8 @@ function register(d) {
     f[k] = String(d[k] || '').slice(0, 200);
     if (!f[k]) throw new Error('missing ' + k);
   });
+  f.make = clean(d.make, 60); f.model = clean(d.model, 80);
+  f.pax = Math.max(0, Math.min(20, parseInt(d.pax, 10) || 0)) || '';
   if (closedTrips().indexOf(f.trip) >= 0) throw new Error('ההרשמה לטיול הזה סגורה, השיירה מלאה');
   // הרשמה אחת לכל משתמש לכל טיול: נעילה מונעת כפילות גם בלחיצה כפולה
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -117,25 +129,31 @@ function registerLocked(d, email, f) {
     // חתימה ראשונה על התקנון: המסמך החתום נשלח למנהל בלי קשר לטיול מסוים
     var pdf = Utilities.newBlob(Utilities.base64Decode(d.pdf), 'application/pdf', 'תקנון חתום - ' + f.name + '.pdf');
     if (pdf.getBytes().length < 1000) throw new Error('pdf');
+    var prev = termsInfo(email);
     MailApp.sendEmail({
       to: TO, replyTo: email, name: 'אנשי השטח - תקנון',
-      subject: 'תקנון חתום: ' + f.name + ' (' + email + ')',
-      body: 'התקבל תקנון חתום. המסמך המלא מצורף כ-PDF.\n\nשם: ' + f.name + '\nמייל (מאומת דרך Google): ' + email + '\nטלפון: ' + f.phone + '\n\nהחתימה היא חד-פעמית: בטיולים הבאים המשתתף נרשם בלי לחתום שוב.',
+      subject: (prev ? 'תקנון נחתם מחדש (עדכון פרטים): ' : 'תקנון חתום: ') + f.name + ' (' + email + ')',
+      body: 'התקבל תקנון חתום' + (prev ? ' מחדש, עם פרטים מעודכנים' : '') + '. המסמך המלא מצורף כ-PDF.\n\nשם: ' + f.name + '\nמייל (מאומת דרך Google): ' + email + '\nטלפון: ' + f.phone + '\nכלי: ' + (f.make + ' ' + f.model).trim() + ' (' + f.plate + ')' + (prev && prev.vehicle ? '\nהכלי הקודם: ' + prev.vehicle + ' (' + (prev.plate || '') + ')' : '') + '\n\nהחתימה היא חד-פעמית: בטיולים הבאים המשתתף נרשם בלי לחתום שוב.',
       attachments: [pdf]
     });
-    termsSheet().appendRow([new Date(), email, "'" + f.name, "'" + f.phone]);
-  } else if (!termsInfo(email)) {
-    throw new Error('צריך לחתום על התקנון לפני ההרשמה הראשונה');
+    termsSheet().appendRow([new Date(), email, "'" + f.name, "'" + f.phone, "'" + f.make, "'" + f.model, "'" + f.plate]);
+  } else {
+    var info = termsInfo(email);
+    if (!info) throw new Error('צריך לחתום על התקנון לפני ההרשמה הראשונה');
+    // בלי חתימה חדשה אי אפשר לשנות פרטים: משתמשים בפרטים השמורים (רק יצרן ודגם אפשר להשלים אם חסרו)
+    ['name', 'phone', 'plate', 'make', 'model'].forEach(function (k) { if (info[k]) f[k] = info[k]; });
+    if (info.make) f.vehicle = (info.make + ' ' + info.model).trim();
   }
+  if (f.make && !/מגיעים/.test(f.vehicle)) f.vehicle = (f.make + ' ' + f.model).trim();
   // נשלח רק למנהל (משתמשים לא מקבלים מיילים). "השב" עונה ישירות לנרשם
   MailApp.sendEmail({
     to: TO, replyTo: email, name: 'אנשי השטח - הרשמה לטיול',
     subject: flag + 'הרשמה לטיול: ' + f.trip + ' - ' + f.name + ' (' + email + ')',
-    body: 'התקבלה הרשמה לטיול.' + (d.pdf ? ' (זו ההרשמה הראשונה, התקנון החתום נשלח במייל נפרד)' : ' (התקנון כבר חתום מהעבר)') + '\n\nטיול: ' + f.trip + '\nשם: ' + f.name + '\nמייל (מאומת דרך Google): ' + email + '\nטלפון: ' + f.phone + '\nכלי: ' + f.vehicle + ' (' + f.plate + ')'
+    body: 'התקבלה הרשמה לטיול.' + (d.pdf ? ' (זו ההרשמה הראשונה, התקנון החתום נשלח במייל נפרד)' : ' (התקנון כבר חתום מהעבר)') + '\n\nטיול: ' + f.trip + '\nשם: ' + f.name + '\nמייל (מאומת דרך Google): ' + email + '\nטלפון: ' + f.phone + '\nכלי: ' + f.vehicle + ' (' + f.plate + ')' + (f.pax ? '\nמגיעים בכלי: ' + f.pax : '')
   });
   // בלי תעודת זהות. גרש בתחילת הערך מונע הרצת נוסחאות.
   SpreadsheetApp.getActiveSpreadsheet().getSheets()[0]
-    .appendRow([new Date(), "'" + f.trip, "'" + f.name, "'" + f.phone, "'" + f.vehicle, "'" + f.plate, email]);
+    .appendRow([new Date(), "'" + f.trip, "'" + f.name, "'" + f.phone, "'" + f.vehicle, "'" + f.plate, email, '', f.pax, "'" + f.make, "'" + f.model]);
   return json({ ok: true, error: '' });
 }
 
@@ -594,12 +612,12 @@ function adminData(d) {
   });
   var regs = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0].getDataRange().getValues()
     .filter(function (r) { return r[0] instanceof Date; })
-    .map(function (r) { var it = regItem(r); it.date = Utilities.formatDate(r[0], 'Asia/Jerusalem', 'dd.MM.yy HH:mm'); it.name = String(r[2] || ''); it.phone = String(r[3] || '').replace(/[^\d+]/g, ''); it.vehicle = String(r[4] || ''); it.plate = String(r[5] || ''); it.email = String(r[6] || ''); return it; })
+    .map(function (r) { var it = regItem(r); it.date = Utilities.formatDate(r[0], 'Asia/Jerusalem', 'dd.MM.yy HH:mm'); it.name = String(r[2] || ''); it.phone = String(r[3] || '').replace(/[^\d+]/g, ''); it.vehicle = String(r[4] || ''); it.plate = String(r[5] || ''); it.email = String(r[6] || ''); it.pax = Number(r[8]) || 0; return it; })
     .sort(function (a, b) { return b.t - a.t; }).slice(0, 100);
   var u = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('משתמשים'), users = [];
   if (u) users = u.getDataRange().getValues().slice(1).map(function (r) {
     var f = function (x) { return x instanceof Date ? Utilities.formatDate(x, 'Asia/Jerusalem', 'dd.MM.yy') : String(x || ''); };
-    return { email: String(r[0]), name: String(r[1] || ''), first: f(r[2]), last: f(r[3]), lt: r[3] instanceof Date ? r[3].getTime() : 0, days: Number(r[4]) || 1 };
+    return { email: String(r[0]), name: String(r[1] || ''), first: f(r[2]), ft: r[2] instanceof Date ? r[2].getTime() : 0, last: f(r[3]), lt: r[3] instanceof Date ? r[3].getTime() : 0, days: Number(r[4]) || 1 };
   }).sort(function (a, b) { return b.lt - a.lt; });
   st.pending = pending.reverse(); st.live = live.reverse(); st.regList = regs; st.userList = users; st.closed = closedTrips(); st.flags = flagList(); st.dupOk = true;
   return st;
@@ -616,6 +634,20 @@ function adminSet(d) {
 }
 
 /* ---------- רשימת המודעות לאתר ---------- */
+// התמונה הראשונה של מודעה מאושרת, לשיתוף כתמונה בוואטסאפ (הדרייב לא מאפשר לדפדפן להשתמש בה ישירות)
+function adImage(id) {
+  var f = findRow(String(id || '').replace(/[^\w-]/g, '').slice(0, 40));
+  if (!f || f.row[2] !== 'מאושר') return { ok: false };
+  var pid = String(f.row[14] || '').split(',').filter(String)[0];
+  if (!pid) return { ok: false };
+  var cache = CacheService.getScriptCache(), key = 'img' + pid, hit = cache.get(key);
+  if (hit) return { ok: true, mime: 'image/jpeg', b64: hit };
+  var blob = DriveApp.getFileById(pid).getBlob();
+  if (blob.getBytes().length > 1500000) { try { blob = DriveApp.getFileById(pid).getThumbnail(); } catch (e) {} }
+  var b64 = Utilities.base64Encode(blob.getBytes());
+  if (b64.length < 95000) cache.put(key, b64, 21600);
+  return { ok: true, mime: blob.getContentType() || 'image/jpeg', b64: b64 };
+}
 function listings() {
   var v = sheet().getDataRange().getValues(), out = [];
   for (var r = 1; r < v.length; r++) {
@@ -640,42 +672,3 @@ function setup() {
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo', { muteHttpExceptions: true }); // מבקש הרשאה לבדיקת כניסה
 }
 
-/* ---------- עדכון עצמי מ-GitHub (בלי העתק-הדבק ובלי לחיצה על "פריסה") ----------
-   הקוד המעודכן נמצא בריפו של האתר: server/Code.gs. כל 10 דקות הסקריפט בודק אם יש גרסה חדשה,
-   ואם כן: מעדכן את עצמו, יוצר גרסה ומעדכן את הפריסה הקיימת (אותה כתובת, בלי לשנות כלום באתר).
-   התקנה חד-פעמית: להפעיל את Apps Script API בהגדרות, ולהריץ פעם אחת את setupAutoUpdate. */
-var UPDATE_URL = 'https://raw.githubusercontent.com/shetachpeople-arch/anshei-hashetach/main/server/Code.gs';
-var DEPLOYMENT_ID = 'AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ';
-function setupAutoUpdate() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'selfUpdate') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('selfUpdate').timeBased().everyMinutes(10).create();
-  return selfUpdate(true);
-}
-function selfUpdate(force) {
-  var lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return 'busy';
-  try {
-    var r = UrlFetchApp.fetch(UPDATE_URL + '?t=' + Date.now(), { muteHttpExceptions: true });
-    if (r.getResponseCode() !== 200) return 'no file';
-    var code = r.getContentText();
-    var m = code.match(/var VERSION = '([^']+)'/);
-    if (!m || (m[1] === VERSION && force !== true)) return 'up to date (' + VERSION + ')';
-    // בדיקות בטיחות: הקובץ חייב להיות הסקריפט המלא, כולל מנגנון העדכון עצמו
-    if (code.indexOf('function doPost') < 0 || code.indexOf('function selfUpdate') < 0 || code.length < 20000) return 'rejected';
-    var id = ScriptApp.getScriptId(), base = 'https://script.googleapis.com/v1/projects/' + id;
-    var h = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
-    var api = function (method, path, body) {
-      var res = UrlFetchApp.fetch(base + path, { method: method, headers: h, contentType: 'application/json', payload: body ? JSON.stringify(body) : undefined, muteHttpExceptions: true });
-      if (res.getResponseCode() >= 300) throw new Error(method + ' ' + path + ': ' + res.getContentText().slice(0, 300));
-      return JSON.parse(res.getContentText() || '{}');
-    };
-    var files = api('get', '/content').files;
-    var done = false;
-    files.forEach(function (f) { if (!done && f.type === 'SERVER_JS') { f.source = code; done = true; } });
-    if (!done) throw new Error('no code file');
-    api('put', '/content', { files: files });
-    var v = api('post', '/versions', { description: m[1] });
-    api('put', '/deployments/' + DEPLOYMENT_ID, { deploymentConfig: { scriptId: id, versionNumber: v.versionNumber, manifestFileName: 'appsscript', description: m[1] } });
-    console.log('updated ' + VERSION + ' -> ' + m[1]);
-    return 'updated to ' + m[1];
-  } finally { lock.releaseLock(); }
-}
