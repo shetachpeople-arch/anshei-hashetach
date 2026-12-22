@@ -123,14 +123,16 @@ function cardFor(x){
     g.fillStyle='#9F5724';rrect(g,W-48-pw-60,40,pw+60,96,48);g.fill();
     g.fillStyle='#fff';g.fillText(pr,W-78,90);
     // כותרת ופרטים
-    g.font='800 62px Heebo, Arial, sans-serif';g.fillStyle='#fff';g.fillText(fitTxt(g,title(x),W-280),W-56,H-160);
+    g.font='800 62px Heebo, Arial, sans-serif';g.fillStyle='#fff';g.fillText(fitTxt(g,title(x),W-112),W-56,H-160);
     var bits=[(CAT[x.c]||{}).n,x.c==='acc'?x.cond:x.year,x.c==='acc'||x.c==='trl'?'':mil(x),x.area].filter(Boolean).join(' · ');
-    g.font='500 34px Heebo, Arial, sans-serif';g.fillStyle='#E8ECE4';g.fillText(fitTxt(g,bits,W-280),W-56,H-88);
+    g.font='500 34px Heebo, Arial, sans-serif';g.fillStyle='#E8ECE4';g.fillText(fitTxt(g,bits,W-112),W-56,H-88);
     // לוגו וכתובת
-    if(r[1])g.drawImage(r[1],48,H-168,112,112);
+    // לוגו וכתובת בפינה העליונה, כדי לא להסתיר את הפרטים למטה
+    var tg=g.createLinearGradient(0,0,0,190);tg.addColorStop(0,'rgba(10,18,12,.7)');tg.addColorStop(1,'rgba(10,18,12,0)');g.fillStyle=tg;g.fillRect(0,0,W*0.6,190);
+    if(r[1])g.drawImage(r[1],40,36,104,104);
     g.textAlign='left';g.direction='ltr';
-    g.font='800 30px Heebo, Arial, sans-serif';g.fillStyle='#fff';g.fillText('אנשי השטח',176,H-128);
-    g.font='700 22px Heebo, Arial, sans-serif';g.fillStyle='#E8B574';g.fillText('anshei-hashetach.onrender.com',176,H-88);
+    g.font='800 30px Heebo, Arial, sans-serif';g.fillStyle='#fff';g.fillText('אנשי השטח',158,76);
+    g.font='700 22px Heebo, Arial, sans-serif';g.fillStyle='#E8B574';g.fillText('anshei-hashetach.onrender.com',158,114);
     return new Promise(function(ok){cv.toBlob(function(b){ok(b?new File([b],'ad-'+x.id+'.jpg',{type:'image/jpeg'}):null)},'image/jpeg',0.88)});
   }).catch(function(){delete CARD[x.id];return null});
 }
