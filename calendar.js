@@ -16,7 +16,7 @@ function loadTrips(cal,dbg){
       // באירוע של יום שלם תאריך הסיום ביומן הוא היום שאחרי
       if(e.end&&e.end.date){var d=new Date(e.end.date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()-1); end=d.toISOString().slice(0,10)}
       else if(e.end&&e.end.dateTime) end=day(new Date(e.end.dateTime).getTime()-1);
-      return {ts:e.start.dateTime?new Date(e.start.dateTime).getTime():0,end:end,date:s,name:e.summary||'טיול',place:e.location||''}}));
+      return {ts:e.start.dateTime?new Date(e.start.dateTime).getTime():0,end:end,date:s,name:e.summary||'טיול',place:e.location||'',desc:e.description||''}}));
   }).catch(function(){ if(TRIPS.length) return upcoming(TRIPS); throw 0 });
 }
 
@@ -30,7 +30,7 @@ function closedList(){
 var OPENP='פתוח: ';
 function isOpen(t,i,closed){var L=label(t);if(closed.indexOf(L)>=0)return false;if(closed.indexOf(OPENP+L)>=0)return true;
   return i===0&&!closed.some(function(x){return x.indexOf(OPENP)===0})}
-window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,isOpen:isOpen,OPENP:OPENP};
+window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,isOpen:isOpen,OPENP:OPENP,today:todayK};
 
 // בדף ההרשמה: רק הטיול הקרוב, בלי אפשרות לשנות
 var field=document.getElementById('d');
@@ -54,6 +54,8 @@ if(field){
 }
 
 // בדף הבית: רשימת הטיולים הקרובים
+var WX={0:'שמיים בהירים',1:'בהיר ברובו',2:'מעונן חלקית',3:'מעונן',45:'ערפל',48:'ערפל',51:'טפטוף',53:'טפטוף',55:'טפטוף',61:'גשם קל',63:'גשם',65:'גשם חזק',80:'ממטרים',81:'ממטרים',82:'ממטרים חזקים',95:'סופת רעמים',96:'סופת רעמים',99:'סופת רעמים'};
+window.TRIPAPI.weather=weather; window.TRIPAPI.locate=function(t){var list=candidates(t);function next(i){if(i>=list.length)return Promise.resolve(null);var c=list[i];return (typeof c==='object'?Promise.resolve(c):geo(c)).then(function(p){return p||next(i+1)})}return next(0)};
 var box=document.getElementById('triplist'); if(!box) return;
 var CAL=box.dataset.cal||CAL_ID, sheet;
 function el(t,x){var e=document.createElement(t); if(x!==undefined)e.textContent=x; return e}
@@ -76,7 +78,6 @@ function countdown(t,today){
   if(d===1) return 'הטיול מחר!';
   return 'הטיול מתקיים היום!';
 }
-var WX={0:'שמיים בהירים',1:'בהיר ברובו',2:'מעונן חלקית',3:'מעונן',45:'ערפל',48:'ערפל',51:'טפטוף',53:'טפטוף',55:'טפטוף',61:'גשם קל',63:'גשם',65:'גשם חזק',80:'ממטרים',81:'ממטרים',82:'ממטרים חזקים',95:'סופת רעמים',96:'סופת רעמים',99:'סופת רעמים'};
 // תחזית לפי המיקום שכתוב באירוע (או שם יישוב מהכותרת). בלי מיקום שנמצא, לא מוצגת תחזית
 function geo(q){
   return fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=he&country_code=IL&name='+encodeURIComponent(q))
@@ -122,14 +123,16 @@ function draw(trips){
   var wx=el('span'); wx.className='wx'; card.appendChild(wx); weather(t,today,wx);
   var go=el('a','הרשמה לטיול'); go.className='join';
   go.href='register.html';
-  card.appendChild(go); box.appendChild(card);
+  card.appendChild(go);
+  var det=el('a','פרטי הטיול: מפגש, שעות ועצירת אוכל ‹'); det.className='tdet'; det.href='trip.html?t='+t.date; card.appendChild(det);
+  box.appendChild(card);
   // שלושת הטיולים שאחריו
   var more=trips.slice(1,4), btns=[];
   if(more.length){
     var sec=el('div'); sec.className='moretrips'; sec.appendChild(el('h3','הטיולים הבאים'));
     more.forEach(function(m){
       var c=el('div'); c.className='mtrip';
-      var info=el('div'); info.appendChild(el('strong',m.name));
+      var info=el('a'); info.href='trip.html?t='+m.date; info.className='mlink'; info.appendChild(el('strong',m.name));
       var sm=function(k){return new Date(k+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric'})};
       info.appendChild(el('span',sm(m.date)+(m.end&&m.end!==m.date?' עד '+sm(m.end):'')+(m.place?' · '+m.place:'')));
       c.appendChild(info);
