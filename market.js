@@ -208,7 +208,7 @@ function openMine(focusId){
     var card=document.createElement('div'); card.className='my'; card.innerHTML='<img alt=""><div><div class="t">'+esc(o.t||'המודעה שלי')+'</div><span class="s">טוען…</span></div><div class="acts"></div>';
     B.appendChild(card);
     post({action:'get',id:o.id,token:o.token}).then(function(j){
-      var it=j.item, st=STATUS[it.status]||[it.status,''], exp=it.status==='מאושר'&&it.days>30;
+      var it=j.item, st=STATUS[it.status]||[it.status,''], exp=false; // אין כרגע הגבלת זמן למודעות
       if(exp)st=['פג תוקף (30 יום)',''];
       card.querySelector('img').src=(it.imgs&&it.imgs[0])||NOIMG; card.querySelector('.t').textContent=title(it)+' · '+nis(it.price);
       var s=card.querySelector('.s'); s.textContent=st[0]; s.className='s '+st[1];

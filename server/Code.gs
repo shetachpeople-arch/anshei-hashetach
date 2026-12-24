@@ -1,19 +1,19 @@
 // אנשי השטח - סקריפט האתר. להדביק ב-Apps Script של גיליון Google Sheets (מחליף את כל הקוד הקודם).
 // 1. הרשמה לטיול: הדפדפן בונה PDF חתום, והסקריפט שולח אותו במייל ורושם שורה בגיליון הראשון.
 // 2. לוח מכירות: מודעות בלשונית "מודעות", תמונות בתיקייה בדרייב.
-//    כל מודעה חדשה מגיעה במייל עם כפתורי "אישור" ו"דחייה". מודעה יורדת אוטומטית אחרי 30 יום.
+//    כל מודעה חדשה מגיעה במייל עם כפתורי "אישור" ו"דחייה". מודעה נשארת עד שהמוכר מסמן נמכר או מוחק (אפשר להגביל ב-DAYS).
 //    המוכר מקבל קישור ניהול אישי לעריכה, מחיקה וסימון כנמכר.
 var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-28';
+var VERSION = 'site-29';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
 var SHEET = 'מודעות';
 var FOLDER = 'לוח מכירות - תמונות';
-var DAYS = 30;
+var DAYS = 0; // תוקף מודעה בימים. 0 = בלי הגבלת זמן (כרגע). להחזרת הגבלה: למשל 30
 var HEAD = ['מזהה', 'תאריך', 'סטטוס', 'קטגוריה', 'יצרן', 'דגם / שם', 'שנה', 'ק"מ / שעות', 'יחידה', 'מצב', 'מחיר', 'אזור', 'תיאור', 'טלפון', 'תמונות', 'מפתח ניהול', 'מייל'];
 var CATS = { utv: 'רכב שטח', atv: 'טרקטורון', moto: 'אופנוע שטח', trl: 'נגררים', acc: 'אביזרים' };
 var COL = { id: 1, date: 2, status: 3, pics: 15, token: 16, email: 17 };
@@ -612,7 +612,7 @@ function adminData(d) {
   ads.forEach(function (r) {
     var it = toItem(r, true); it.email = String(r[16] || '');
     if (r[2] === 'ממתין') pending.push(it);
-    else if (r[2] === 'מאושר') { it.expired = it.days > DAYS; live.push(it); }
+    else if (r[2] === 'מאושר') { it.expired = DAYS > 0 && it.days > DAYS; live.push(it); }
   });
   var regs = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0].getDataRange().getValues()
     .filter(function (r) { return r[0] instanceof Date; })
@@ -657,7 +657,7 @@ function listings() {
   for (var r = 1; r < v.length; r++) {
     if (v[r][2] !== 'מאושר') continue;
     var it = toItem(v[r], false);
-    if (!(it.days >= 0) || it.days > DAYS) continue;
+    if (!(it.days >= 0) || (DAYS > 0 && it.days > DAYS)) continue;
     out.push(it);
   }
   return out;
