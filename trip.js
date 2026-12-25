@@ -72,7 +72,10 @@ function render(t,idx,closed,info){
   var wx=row(list,'🌤️','תחזית',''); wx.hidden=true;
   if(!d.gather&&!d.depart&&!d.back) list.insertBefore(el('p','tp-later','השעות יפורסמו כאן לפני הטיול.'),list.firstChild);
   row(list,'🔒','נקודת מפגש ומסלול','יישלחו לנרשמים לפני הטיול');
-  box.appendChild(card);
+  // פרטי הטיול מוצגים רק אחרי שההרשמה נפתחה וגם מילאת אותם בלוח הניהול
+  var show=open&&hasI;
+  if(show) box.appendChild(card);
+  else box.appendChild(el('p','tp-later',open?'פרטי הטיול יפורסמו כאן בקרוב.':'פרטי הטיול יפורסמו כאן כשההרשמה תיפתח.'));
 
   // שעת כניסת שבת ותחזית, לפי המיקום
   TRIPAPI.locate({place:meet||t.place,name:t.name}).then(function(p){
@@ -90,7 +93,7 @@ function render(t,idx,closed,info){
   var wxb=wx.querySelector('b'); TRIPAPI.weather(t,today,{set textContent(v){if(v){wxb.textContent=v.replace(/^תחזית ליום הטיול:\s*/,'');wx.hidden=false}}});
 
   // הערות חופשיות מהיומן
-  if(d.notes.length){var n=el('section','tp-card'); n.appendChild(el('h2',null,'עוד דברים שכדאי לדעת')); d.notes.forEach(function(x){n.appendChild(el('p',null,x))}); box.appendChild(n)}
+  if(show&&d.notes.length){var n=el('section','tp-card'); n.appendChild(el('h2',null,'עוד דברים שכדאי לדעת')); d.notes.forEach(function(x){n.appendChild(el('p',null,x))}); box.appendChild(n)}
 
   // לא גוף רשמי
   var note=el('section','tp-note');

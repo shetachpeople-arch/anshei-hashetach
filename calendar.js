@@ -162,10 +162,9 @@ function draw(trips){
   card.appendChild(el('span',range(t)+(t.place?' · '+t.place:'')));
   var cd=el('span',countdown(t,today)); cd.className='cd'; card.appendChild(cd);
   var wx=el('span'); wx.className='wx'; card.appendChild(wx); weather(t,today,wx);
-  var go=el('a','הרשמה לטיול'); go.className='join';
-  go.href='register.html';
+  // הכפתור מתעדכן אחרי שבודקים אם ההרשמה פתוחה ואם מולאו פרטי טיול
+  var go=el('span','…'); go.className='join full';
   card.appendChild(go);
-  var det=el('a','פרטי הטיול: מפגש, שעות ועצירת אוכל ‹'); det.className='tdet'; det.href='trip.html?t='+t.date; card.appendChild(det);
   box.appendChild(card);
   // שלושת הטיולים שאחריו
   var more=trips.slice(1,4), btns=[];
@@ -173,20 +172,24 @@ function draw(trips){
     var sec=el('div'); sec.className='moretrips'; sec.appendChild(el('h3','הטיולים הבאים'));
     more.forEach(function(m){
       var c=el('div'); c.className='mtrip';
-      var info=el('a'); info.href='trip.html?t='+m.date; info.className='mlink'; info.appendChild(el('strong',m.name));
+      var info=el('div'); info.className='mlink'; info.appendChild(el('strong',m.name));
       var sm=function(k){return new Date(k+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric'})};
       info.appendChild(el('span',sm(m.date)+(m.end&&m.end!==m.date?' עד '+sm(m.end):'')+(m.place?' · '+m.place:'')));
       c.appendChild(info);
-      var st=el('span','הרשמה בקרוב'); st.className='soon'; c.appendChild(st); btns.push([m,st]);
+      var st=el('span','הרשמה בקרוב'); st.className='soon'; c.appendChild(st); btns.push([m,st,info]);
       sec.appendChild(c);
     });
     box.appendChild(sec);
   }
-  closedList().then(function(c){
+  // פתוח + מולאו פרטים: לדף פרטי הטיול וההרשמה. פתוח בלי פרטים: ישר להרשמה. סגור: בלי קישור
+  function dest(x,info){return info[x.date]&&Object.keys(info[x.date]).length?'trip.html?t='+x.date:'register.html?t='+x.date}
+  regInfo().then(function(j){var c=j.closed||[], info=j.info||{};
     if(c.indexOf(label(t))>=0){var full=el('span','השיירה מלאה · ההרשמה סגורה'); full.className='join full'; go.replaceWith(full)}
     else if(!isOpen(t,0,c)){var soon=el('span','ההרשמה תיפתח בקרוב'); soon.className='join full'; go.replaceWith(soon)}
+    else{var hasD=dest(t,info).indexOf('trip.html')===0, a=el('a',hasD?'פרטי הטיול והרשמה':'הרשמה לטיול'); a.className='join'; a.href=dest(t,info); go.replaceWith(a)}
     btns.forEach(function(x,i){ if(!isOpen(x[0],i+1,c)) return;
-      var a=el('a','הרשמה'); a.className='mjoin'; a.href='register.html?t='+x[0].date; x[1].replaceWith(a); });
+      var u=dest(x[0],info), a=el('a',u.indexOf('trip.html')===0?'פרטים והרשמה':'הרשמה'); a.className='mjoin'; a.href=u; x[1].replaceWith(a);
+      if(u.indexOf('trip.html')===0){var l=el('a');l.className='mlink';l.href=u;while(x[2].firstChild)l.appendChild(x[2].firstChild);x[2].replaceWith(l)} });
   });
 }
 function fail(){ box.textContent='לא הצלחנו לטעון את הטיולים כרגע. נסו לרענן את הדף.' }

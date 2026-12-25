@@ -27,7 +27,7 @@ function text(t,v){
   d.push('⛽ *'+TRIPAPI.FUEL+'*');
   o.push('');o=o.concat(d);
   o.push('','🔒 נקודת המפגש המדויקת והמסלול יישלחו לנרשמים.');
-  o.push('','👉 *להרשמה לטיול:*',location.origin+'/register.html?t='+t.date);
+  o.push('','👉 *פרטי הטיול והרשמה:*',location.origin+'/trip.html?t='+t.date);
   o.push('','_אנחנו קבוצת חברים ולא גוף רשמי. כל אחד נוהג באחריותו, עם כלי תקין, רישוי וביטוח בתוקף._');
   return o.map(function(l){return l?'\u200F'+l:l}).join('\n');
 }
