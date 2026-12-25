@@ -106,7 +106,6 @@ function open(t){
   if(sheet) sheet.remove();
   sheet=el('div'); sheet.id='tripsheet'; sheet.setAttribute('role','dialog');
   sheet.appendChild(el('div',t.name+' · '+range(t)));
-  if(t.place) sheet.appendChild(el('div',t.place));
   var go=el('button','להצטרף לטיול'); go.type='button';
   go.onclick=function(){location.href='register.html'};
   var x=el('button','סגירה'); x.type='button'; x.onclick=function(){sheet.remove()};
@@ -159,7 +158,7 @@ function draw(trips){
   var t=trips[0], card=el('div'); card.id='nexttrip';
   card.appendChild(el('span','הטיול הבא')).className='lbl';
   card.appendChild(el('strong',t.name));
-  card.appendChild(el('span',range(t)+(t.place?' · '+t.place:'')));
+  card.appendChild(el('span',range(t))); // בלי המיקום מהיומן, רק הכותרת
   var cd=el('span',countdown(t,today)); cd.className='cd'; card.appendChild(cd);
   var wx=el('span'); wx.className='wx'; card.appendChild(wx); weather(t,today,wx);
   // הכפתור מתעדכן אחרי שבודקים אם ההרשמה פתוחה ואם מולאו פרטי טיול
@@ -174,7 +173,7 @@ function draw(trips){
       var c=el('div'); c.className='mtrip';
       var info=el('div'); info.className='mlink'; info.appendChild(el('strong',m.name));
       var sm=function(k){return new Date(k+'T12:00:00').toLocaleDateString('he-IL',{weekday:'short',day:'numeric',month:'numeric'})};
-      info.appendChild(el('span',sm(m.date)+(m.end&&m.end!==m.date?' עד '+sm(m.end):'')+(m.place?' · '+m.place:'')));
+      info.appendChild(el('span',sm(m.date)+(m.end&&m.end!==m.date?' עד '+sm(m.end):'')));
       c.appendChild(info);
       var st=el('span','הרשמה בקרוב'); st.className='soon'; c.appendChild(st); btns.push([m,st,info]);
       sec.appendChild(c);

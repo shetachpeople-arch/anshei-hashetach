@@ -42,7 +42,7 @@ function render(t,idx,closed,info){
   var hero=el('section','tp-hero');
   hero.appendChild(el('span','tp-lbl','טיול של אנשי השטח'));
   hero.appendChild(el('h1',null,t.name.trim()));
-  hero.appendChild(el('p','tp-when',range(t)+(t.place?' · '+t.place.replace(/,\s*ישראל$/,''):'')));
+  hero.appendChild(el('p','tp-when',range(t)));
   var dd=dayDiff(t.date,today);
   if(dd>=0) hero.appendChild(el('p','tp-cd',dd===0?'הטיול היום!':dd===1?'הטיול מחר!':'עוד '+dd+' ימים'));
   box.appendChild(hero);
@@ -57,7 +57,7 @@ function render(t,idx,closed,info){
   var card=el('section','tp-card'); card.appendChild(el('h2',null,'פרטי הטיול'));
   var list=el('div','tp-list'); card.appendChild(list);
   // דף ציבורי: רק אזור כללי. נקודת המפגש המדויקת והמסלול נשלחים לנרשמים
-  var hasI=Object.keys(I).length>0, area=TRIPAPI.areaOf(t,d), meet='', mp={};
+  var hasI=Object.keys(I).length>0, area=I.area||'', meet='', mp={};
   if(area) row(list,'📍','אזור',area);
   if(d.gather) row(list,'⏰','התכנסות',d.gather);
   if(d.depart) row(list,'🚦','יציאה לשטח',d.depart);
