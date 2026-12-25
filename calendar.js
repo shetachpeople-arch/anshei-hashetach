@@ -35,7 +35,25 @@ function infoMap(){return regInfo().then(function(j){return j.info||{}})}
 var OPENP='פתוח: ';
 function isOpen(t,i,closed){var L=label(t);if(closed.indexOf(L)>=0)return false;if(closed.indexOf(OPENP+L)>=0)return true;
   return i===0&&!closed.some(function(x){return x.indexOf(OPENP)===0})}
-window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,info:infoMap,isOpen:isOpen,OPENP:OPENP,today:todayK};
+// עזרים לפרטי טיול: נקודת מפגש (טקסט ו/או קישור וויז), מה להביא (כולל טבילה במעיין), טקסט לפי אזור
+var GEAR_DEF='מים אישיים לכל היושבים בכלי, ביגוד בהתאם לעונה';
+var SPRING_GEAR='מגבת, בגד ים, כפכפים ובגדים להחלפה';
+var FUEL='להגיע מתודלקים ומוכנים ליציאה';
+function meetParts(m){m=String(m||'');var u=(m.match(/https?:\/\/\S+/)||[])[0]||'',t=m.replace(u,'').replace(/[\s:–-]+$/,'').trim();return {text:t,url:u}}
+function gearText(v){var g=(v.gear||'').trim();if(v.spring)g=g?g.replace(/[,.\s]+$/,'')+', '+SPRING_GEAR:SPRING_GEAR;return g}
+var REGIONS=[
+  [/צאלים|חלוצה|ניצנה|חולות/,'טיול בחולות המערביים של הנגב, באזור צאלים: דיונות חול רכות, נחלים רחבים ונופי מדבר פתוחים. בחול נוסעים עם לחץ אוויר נמוך בצמיגים ובקצב רגוע, וכדאי מדחס להחזרת הלחץ בסוף היום.'],
+  [/גולן|קצרין|כנרת/,'טיול ברמת הגולן: דרכי עפר בין שדות בזלת, תצפיות על הכנרת והעמקים, ובחורף הרבה ירוק, פלגי מים ובוץ. השטח סלעי, אז נוסעים לאט ושומרים על הצמיגים.'],
+  [/בן שמן/,'טיול ביער בן שמן: שבילי יער מוצלים בין עצי אורן, עליות וירידות קצרות ושבילים מתפתלים. קרוב למרכז ומתאים לבוקר קליל. ביער יש גם רוכבי אופניים והולכי רגל, אז נוסעים בזהירות.'],
+  [/כרמל/,'טיול בהר הכרמל: שבילי חורש ויער, עליות תלולות ונוף לים ולעמק. בחלק מהשבילים יש אבנים ומדרגות סלע, אז נוסעים לאט. הכרמל רגיש לשריפות: לא מבעירים אש מחוץ למקומות המותרים.'],
+  [/גוברין|לכיש/,'טיול באזור בית גוברין: גבעות גיר לבנות, שדות ויערות קק"ל, ומערות עתיקות כמעט בכל פינה. שבילים רחבים ונוחים עם נקודות תצפית יפות.'],
+  [/שפלה|כרמי יוסף|לטרון|בית שמש/,'טיול בשפלת יהודה, באזור כרמי יוסף: גבעות רכות, כרמים, שדות ויערות קק"ל, עם נוף פתוח עד מישור החוף. מסלול נעים ונוח, ובחורף הכל ירוק.'],
+  [/מדבר יהודה|ים המלח|ערד/,'טיול במדבר יהודה: נחלים יבשים, מצוקים ותצפיות על ים המלח. השטח פתוח וחם גם בחורף, אז מביאים הרבה מים.'],
+  [/רמון|מצפה|ערבה|אילת|נגב/,'טיול במדבר הנגב: מכתשים, ואדיות רחבים ונופי מדבר עוצרי נשימה. מרחקים גדולים בין נקודות, אז מגיעים עם מיכל מלא והרבה מים.'],
+  [/גליל|מירון|צפת/,'טיול בגליל: יערות, דרכי עפר בין כפרים ותצפיות על הרים ועמקים. בחורף יש בוץ ומים בשבילים.']];
+function regionText(t){var s=((t&&t.name)||'')+' '+((t&&t.place)||'');for(var i=0;i<REGIONS.length;i++)if(REGIONS[i][0].test(s))return REGIONS[i][1];
+  var p=t&&t.place?t.place.replace(/,\s*ישראל$/,''):'';return 'טיול שטח של אנשי השטח'+(p?' באזור '+p:'')+': דרכי עפר, נופים פתוחים וחברה טובה. נוסעים בשיירה, שומרים מרחק ומשאירים את השטח נקי.'}
+window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,info:infoMap,meetParts:meetParts,gearText:gearText,regionText:regionText,GEAR_DEF:GEAR_DEF,FUEL:FUEL,SPRING_GEAR:SPRING_GEAR,isOpen:isOpen,OPENP:OPENP,today:todayK};
 
 // בדף ההרשמה: רק הטיול הקרוב, בלי אפשרות לשנות
 var field=document.getElementById('d');

@@ -33,7 +33,7 @@ function row(list,ic,label,val,href){
 function render(t,idx,closed,info){
   var today=TRIPAPI.today(), L=TRIPAPI.label(t), d=parse(t.desc);
   // פרטים מלוח הניהול גוברים על מה שכתוב ביומן
-  var I=(info||{})[t.date]||{}; ['meet','gather','depart','food','back','route','gear','level'].forEach(function(k){if(I[k])d[k]=I[k]});
+  var I=(info||{})[t.date]||{}; ['meet','gather','depart','food','back','route','gear','level','spring'].forEach(function(k){if(I[k])d[k]=I[k]});
   if(I.notes) d.notes=I.notes.split('\n').map(function(x){return x.trim()}).filter(Boolean);
   var open=TRIPAPI.isOpen(t,idx,closed), full=closed.indexOf(L)>=0;
   document.title=t.name.trim()+' | אנשי השטח';
@@ -56,19 +56,21 @@ function render(t,idx,closed,info){
   // פרטים
   var card=el('section','tp-card'); card.appendChild(el('h2',null,'פרטי הטיול'));
   var list=el('div','tp-list'); card.appendChild(list);
-  var meet=d.meet||'';
-  if(meet) row(list,'📍','נקודת מפגש',meet,'https://waze.com/ul?q='+encodeURIComponent(meet)+'&navigate=yes');
+  var mp=TRIPAPI.meetParts(d.meet), meet=mp.text;
+  if(mp.text||mp.url) row(list,'📍','נקודת מפגש',mp.text||'ניווט בוויז',mp.url||'https://waze.com/ul?q='+encodeURIComponent(mp.text)+'&navigate=yes');
   if(d.gather) row(list,'⏰','התכנסות',d.gather);
   if(d.depart) row(list,'🚦','יציאה לשטח',d.depart);
   if(d.food) row(list,'🍳','עצירת אוכל',d.food);
   if(d.back) row(list,'🏁','חזרה משוערת',d.back);
+  if(d.gather||d.depart) row(list,'⛽','לפני היציאה',TRIPAPI.FUEL);
+  if(d.spring) row(list,'💦','טבילה במעיין','יש טבילה במעיין בטיול הזה');
   if(d.route){var u=(d.route.match(/https?:\/\/\S+/)||[])[0]; row(list,'🗺️','מסלול',u?'פתיחת המסלול באפליקציה':d.route,u||null)}
   if(d.level) row(list,'⛰️','רמת קושי',d.level);
-  if(d.gear) row(list,'🎒','מה להביא',d.gear);
+  var gt=TRIPAPI.gearText(d); if(gt) row(list,'🎒','מה להביא',gt);
   var fri=isFri(t.date)||(t.end&&isFri(t.end));
   var shab=fri?row(list,'🕯️','לפני שבת','משתדלים לסיים ולחזור הביתה לפני כניסת השבת'):null;
   var wx=row(list,'🌤️','תחזית',''); wx.hidden=true;
-  if(!meet&&!d.gather&&!d.depart&&!d.food&&!d.back) list.insertBefore(el('p','tp-later','נקודת המפגש והשעות יפורסמו כאן לפני הטיול.'),list.firstChild);
+  if(!meet&&!mp.url&&!d.gather&&!d.depart&&!d.food&&!d.back) list.insertBefore(el('p','tp-later','נקודת המפגש והשעות יפורסמו כאן לפני הטיול.'),list.firstChild);
   box.appendChild(card);
 
   // שעת כניסת שבת ותחזית, לפי המיקום

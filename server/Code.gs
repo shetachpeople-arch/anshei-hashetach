@@ -7,7 +7,7 @@ var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-31';
+var VERSION = 'site-32';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
@@ -467,7 +467,7 @@ function adminMeal(d) {
 }
 
 /* ---------- פרטי טיול (מפגש, שעות, מסלול, הערות) מלוח הניהול. מוצגים בדף הטיול ובכרטיס לקבוצה ---------- */
-var TRIP_FIELDS = { meet: 200, gather: 40, depart: 40, food: 200, back: 40, route: 500, gear: 300, level: 40, notes: 1500 };
+var TRIP_FIELDS = { spring: 5, meet: 500, gather: 40, depart: 40, food: 200, back: 40, route: 500, gear: 300, level: 40, notes: 1500 };
 function tripInfoMap() {
   var all = PropertiesService.getScriptProperties().getProperties(), out = {};
   var min = Utilities.formatDate(new Date(Date.now() - 3 * 864e5), 'Asia/Jerusalem', 'yyyy-MM-dd');
