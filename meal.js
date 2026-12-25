@@ -153,7 +153,7 @@ function shopSplit(items,B){
 function who(sp,shp){
   var out=[];S.plan.list.forEach(function(v,i){var g=sp.filter(function(x){return x.i===i})[0], s=shp[i]||[], sum=0;
     var shop=s.map(function(c){return c.items.map(function(x){sum+=x.q*x.cost;return x.n+' '+qtxt(x)}).join(', ')}).join(', ');
-    if(g||shop) out.push({who:'כלי '+(i+1)+(v.name?' · '+v.name:''),gear:g?g.what:'',shop:shop,sum:sum})});
+    if(g||shop) out.push({who:'כלי '+(i+1)+(v.name?' · '+v.name:''),nm:v.name||'כלי '+(i+1),gear:g?g.what:'',shop:shop,sum:sum})});
   return out;
 }
 function render(){
@@ -168,7 +168,6 @@ function render(){
   if(tt) h+='<div class="card tcf"><h2 class="tcwide">🔒 פרטים לנרשמים <small class="mcnt">שלב 2</small></h2>'+
     '<label class="tcwide">📍 נקודת מפגש מדויקת<input id="s2meet" value="'+esc(TD.meet||'')+'" placeholder="כתובת, או הדבקת קישור מוויז"></label>'+
     '<label class="tcwide">🗺️ קישור למסלול באופרוד<input id="s2route" type="url" inputmode="url" dir="ltr" value="'+esc(TD.route||'')+'" placeholder="https://..."></label>'+
-    (noFood?'':'<label class="tcwide">🍳 איפה עוצרים לאכול<input id="s2food" value="'+esc(TD.food||'')+'" placeholder="למשל: חניון הלילה בנחל…"></label>')+
     '<button type="button" class="b-ok tcsave" id="s2save">💾 שמירת הפרטים</button>'+
     '<p class="m mhint tcwide">השעות, מה להביא ועצירת האוכל נלקחים מכרטיס הטיול (שלב 1).</p></div>';
   // כלים
@@ -227,18 +226,20 @@ function stage2(duties,total,PP,noFood){
   if(d.back) o.push('🏁 חזרה משוערת: '+d.back);
   o.push('⛽ '+TRIPAPI.FUEL);
   if(d.route) o.push('🗺️ המסלול באופרוד: '+d.route);
-  if(noFood) o.push('☕ '+TRIPAPI.FOOD_NO.replace(/\s*☕$/,''));
-  else o.push(M.ic+' עצירת אוכל: '+M.name+(d.food?' · '+d.food:''));
+  o.push(noFood?'☕ עצירה בדרך: עגלת קפה או פודטראק':M.ic+' עצירת אוכל: '+LBL[S.plan.menu]);
   if(d.spring) o.push('💦 יש טבילה במעיין!');
   if(t&&(isFri(t.date)||isFri(t.end))) o.push('🕯️ משתדלים לחזור לפני כניסת השבת');
   var gt=TRIPAPI.gearText(d); if(gt) o.push('🎒 מה להביא בכלי: '+gt);
-  o.push('','*סדר נסיעה ('+L.length+' כלים, '+PP+' אנשים):*');
-  L.forEach(function(v,i){var n=+v.pax||+v.paxOv;o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:'')+' · '+(n||'?')+' 👤')});
+  o.push('','*🚙 סדר נסיעה:*');
+  L.forEach(function(v,i){o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:''))});
   if(!noFood&&duties.length){
     o.push('','*'+M.ic+' '+M.name+': מי מביא מה*');
-    duties.forEach(function(x){o.push('','*'+x.who+'*');if(x.shop)o.push('🛒 '+x.shop);if(x.gear)o.push('🔧 '+x.gear)});
-    o.push('','💰 עלות משוערת: '+money(total)+' · '+money(total/PP)+' לאדם');
+    duties.forEach(function(x){o.push('','*'+x.nm+'*');if(x.shop)o.push('🛒 '+x.shop);if(x.gear)o.push('🔧 '+x.gear)});
   }
+  o.push('','_אנחנו קבוצת חברים ולא גוף רשמי. כל אחד נוהג באחריותו, עם כלי תקין, רישוי וביטוח בתוקף._');
+  o.push('','נתראה בשטח! 🚙💨');
+  // וואטסאפ מיישר שורה לפי התו הראשון: סימן RLM בתחילת כל שורה כדי שהכל יהיה צמוד לימין
+  o=o.map(function(l){return l?'\u200F'+l:l});
   return o.join('\n');
 }
 function stage2Card(esc){return '<div class="card"><h2>📨 הודעה לנרשמים <small class="mcnt">שלב 2</small></h2><pre class="mcard">'+esc(S.text)+'</pre>'+
@@ -277,7 +278,7 @@ function wire(){
   if(q('#s2save')) q('#s2save').onclick=function(){var t=tripObj(),b=this;if(!t)return;
     var r=q('#s2route').value.trim();if(r&&!/^https:\/\//.test(r)){toast('קישור המסלול צריך להתחיל ב-https://');return}
     if(!S.ctx.saveTrip){toast('לא זמין');return}
-    var I=JSON.parse(JSON.stringify((S.ctx.info()||{})[t.date]||{}));I.meet=q('#s2meet').value.trim();I.route=r;if(q('#s2food'))I.food=q('#s2food').value.trim();b.disabled=true;
+    var I=JSON.parse(JSON.stringify((S.ctx.info()||{})[t.date]||{}));I.meet=q('#s2meet').value.trim();I.route=r;b.disabled=true;
     S.ctx.saveTrip(t.date,I).then(function(){toast('✓ הפרטים לנרשמים נשמרו');render()}).catch(function(e){b.disabled=false;toast(e&&e.message?e.message:'השמירה לא הצליחה, נסה שוב בעוד כמה דקות')})};
   if(q('#mCopy')) q('#mCopy').onclick=function(){var x=S.text;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast('✓ הועתק. אפשר להדביק בקבוצה')}).catch(function(){window.prompt('העתיקו:',x)})};
   if(q('#mWa')) q('#mWa').onclick=function(){var x=S.text;if(navigator.share){navigator.share({text:x}).catch(function(){});return}window.open('https://wa.me/?text='+encodeURIComponent(x),'_blank','noopener')};

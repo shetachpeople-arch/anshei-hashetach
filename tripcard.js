@@ -29,7 +29,7 @@ function text(t,v){
   o.push('','🔒 נקודת המפגש המדויקת והמסלול יישלחו לנרשמים.');
   o.push('','👉 *להרשמה לטיול:*',location.origin+'/register.html?t='+t.date);
   o.push('','_אנחנו קבוצת חברים ולא גוף רשמי. כל אחד נוהג באחריותו, עם כלי תקין, רישוי וביטוח בתוקף._');
-  return o.join('\n');
+  return o.map(function(l){return l?'\u200F'+l:l}).join('\n');
 }
 function render(){
   var C=S.ctx, esc=C.esc, T=C.trips, t=T[S.i];
