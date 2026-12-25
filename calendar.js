@@ -21,16 +21,21 @@ function loadTrips(cal,dbg){
 }
 
 // טיולים שההרשמה אליהם נעולה (השיירה מלאה). נקבע בלוח הניהול
-function closedList(){
-  if(!window.API_URL) return Promise.resolve([]);
-  return fetch(API_URL+'?action=regInfo&_='+Date.now()).then(function(r){return r.json()}).then(function(j){return j.closed||[]}).catch(function(){return []});
+var RI=null;
+function regInfo(){
+  if(!window.API_URL) return Promise.resolve({});
+  if(!RI) RI=fetch(API_URL+'?action=regInfo&_='+Date.now()).then(function(r){return r.json()}).catch(function(){RI=null;return {}});
+  return RI;
 }
+function closedList(){return regInfo().then(function(j){return j.closed||[]})}
+// פרטי טיול שנשמרו בלוח הניהול (לפי תאריך): meet, gather, depart, food, back, route, gear, level, notes
+function infoMap(){return regInfo().then(function(j){return j.info||{}})}
 // כל טיול סגור להרשמה עד שהמנהל פותח אותו (נשמר כ"פתוח: <טיול>"), גם כשהוא הופך לטיול הקרוב.
 // מעבר: כל עוד לא נפתח אף טיול בשיטה החדשה, הטיול הקרוב נשאר פתוח כמו קודם
 var OPENP='פתוח: ';
 function isOpen(t,i,closed){var L=label(t);if(closed.indexOf(L)>=0)return false;if(closed.indexOf(OPENP+L)>=0)return true;
   return i===0&&!closed.some(function(x){return x.indexOf(OPENP)===0})}
-window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,isOpen:isOpen,OPENP:OPENP,today:todayK};
+window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,info:infoMap,isOpen:isOpen,OPENP:OPENP,today:todayK};
 
 // בדף ההרשמה: רק הטיול הקרוב, בלי אפשרות לשנות
 var field=document.getElementById('d');

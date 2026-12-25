@@ -30,8 +30,12 @@ function row(list,ic,label,val,href){
   r.appendChild(b); list.appendChild(r); return r;
 }
 
-function render(t,idx,closed){
-  var today=TRIPAPI.today(), L=TRIPAPI.label(t), d=parse(t.desc), open=TRIPAPI.isOpen(t,idx,closed), full=closed.indexOf(L)>=0;
+function render(t,idx,closed,info){
+  var today=TRIPAPI.today(), L=TRIPAPI.label(t), d=parse(t.desc);
+  // פרטים מלוח הניהול גוברים על מה שכתוב ביומן
+  var I=(info||{})[t.date]||{}; ['meet','gather','depart','food','back','route','gear','level'].forEach(function(k){if(I[k])d[k]=I[k]});
+  if(I.notes) d.notes=I.notes.split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  var open=TRIPAPI.isOpen(t,idx,closed), full=closed.indexOf(L)>=0;
   document.title=t.name.trim()+' | אנשי השטח';
   box.textContent='';
   // כותרת
@@ -58,7 +62,8 @@ function render(t,idx,closed){
   if(d.depart) row(list,'🚦','יציאה לשטח',d.depart);
   if(d.food) row(list,'🍳','עצירת אוכל',d.food);
   if(d.back) row(list,'🏁','חזרה משוערת',d.back);
-  if(d.route){var u=(d.route.match(/https?:\/\/\S+/)||[])[0]; row(list,'🗺️','מסלול',u?'לצפייה במסלול':d.route,u||null)}
+  if(d.route){var u=(d.route.match(/https?:\/\/\S+/)||[])[0]; row(list,'🗺️','מסלול',u?'פתיחת המסלול באפליקציה':d.route,u||null)}
+  if(d.level) row(list,'⛰️','רמת קושי',d.level);
   if(d.gear) row(list,'🎒','מה להביא',d.gear);
   var fri=isFri(t.date)||(t.end&&isFri(t.end));
   var shab=fri?row(list,'🕯️','לפני שבת','משתדלים לסיים ולחזור הביתה לפני כניסת השבת'):null;
@@ -106,6 +111,6 @@ TRIPAPI.load().then(function(list){
   if(!list.length){box.textContent='';box.appendChild(el('p','tp-loading','עדיין לא נקבע טיול הבא. עדכונים בקבוצת הוואטסאפ.'));return}
   var q=new URLSearchParams(location.search).get('t'), idx=0;
   list.forEach(function(t,i){if(q&&t.date===q&&!idx)idx=i});
-  return TRIPAPI.closed().then(function(c){render(list[idx],idx,c)});
+  return Promise.all([TRIPAPI.closed(),TRIPAPI.info?TRIPAPI.info():{}]).then(function(r){render(list[idx],idx,r[0],r[1])});
 }).catch(function(){box.textContent='';box.appendChild(el('p','tp-loading','לא הצלחנו לטעון את הטיול. נסו לרענן את הדף.'))});
 })();

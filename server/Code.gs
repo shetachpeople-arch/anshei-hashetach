@@ -7,7 +7,7 @@ var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-30';
+var VERSION = 'site-31';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
@@ -22,7 +22,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   try {
     if (p.action === 'listings') return json({ ok: true, items: listings() });
-    if (p.action === 'regInfo') return json({ ok: true, closed: closedTrips() });
+    if (p.action === 'regInfo') return json({ ok: true, closed: closedTrips(), info: tripInfoMap() });
     if (p.action === 'prices') return json({ ok: true, prices: priceMap() });
     if (p.action === 'adImg') return json(adImage(p.id));
     if (p.action === 'approve' || p.action === 'reject') return adminPage(p);
@@ -54,6 +54,7 @@ function doPost(e) {
       case 'adminLock': return json(adminLock(d));
       case 'adminPrice': return json(adminPrice(d));
       case 'adminMeal': return json(adminMeal(d));
+      case 'adminTrip': return json(adminTrip(d));
       case 'adminFlag': return json(adminFlag(d));
       case 'approve': case 'reject': return json(adminAct(d.action, d.id, d.k));
     }
@@ -465,6 +466,31 @@ function adminMeal(d) {
   return { ok: true, cfg: mealCfg() };
 }
 
+/* ---------- פרטי טיול (מפגש, שעות, מסלול, הערות) מלוח הניהול. מוצגים בדף הטיול ובכרטיס לקבוצה ---------- */
+var TRIP_FIELDS = { meet: 200, gather: 40, depart: 40, food: 200, back: 40, route: 500, gear: 300, level: 40, notes: 1500 };
+function tripInfoMap() {
+  var all = PropertiesService.getScriptProperties().getProperties(), out = {};
+  var min = Utilities.formatDate(new Date(Date.now() - 3 * 864e5), 'Asia/Jerusalem', 'yyyy-MM-dd');
+  Object.keys(all).forEach(function (k) {
+    var m = k.match(/^TRIP_(\d{4}-\d{2}-\d{2})$/); if (!m || m[1] < min) return;
+    try { out[m[1]] = JSON.parse(all[k]); } catch (e) {}
+  });
+  return out;
+}
+function adminTrip(d) {
+  if (verifyUser(d.idToken) !== TO) throw new Error('למנהל בלבד');
+  var date = String(d.date || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('תאריך');
+  var src = d.info || {}, o = {}, any = false;
+  Object.keys(TRIP_FIELDS).forEach(function (k) {
+    var v = String(src[k] == null ? '' : src[k]).replace(/\r/g, '').trim().slice(0, TRIP_FIELDS[k]);
+    if (k === 'route' && v && !/^https:\/\//.test(v)) throw new Error('קישור המסלול צריך להתחיל ב-https://');
+    if (v) { o[k] = v; any = true; }
+  });
+  var pr = PropertiesService.getScriptProperties();
+  if (any) pr.setProperty('TRIP_' + date, JSON.stringify(o)); else pr.deleteProperty('TRIP_' + date);
+  return { ok: true, info: tripInfoMap() };
+}
+
 /* ---------- נעילת הרשמה לטיול (כשהשיירה מלאה) ---------- */
 function closedTrips() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('CLOSED_TRIPS') || '[]'); } catch (e) { return []; }
@@ -645,7 +671,7 @@ function adminData(d) {
     var f = function (x) { return x instanceof Date ? Utilities.formatDate(x, 'Asia/Jerusalem', 'dd.MM.yy') : String(x || ''); };
     return { email: String(r[0]), name: String(r[1] || ''), first: f(r[2]), ft: r[2] instanceof Date ? r[2].getTime() : 0, last: f(r[3]), lt: r[3] instanceof Date ? r[3].getTime() : 0, days: Number(r[4]) || 1 };
   }).sort(function (a, b) { return b.lt - a.lt; });
-  st.pending = pending.reverse(); st.live = live.reverse(); st.regList = regs; st.userList = users; st.closed = closedTrips(); st.mealCfg = mealCfg(); st.flags = flagList(); st.dupOk = true;
+  st.pending = pending.reverse(); st.live = live.reverse(); st.regList = regs; st.userList = users; st.closed = closedTrips(); st.mealCfg = mealCfg(); st.tripInfo = tripInfoMap(); st.flags = flagList(); st.dupOk = true;
   return st;
 }
 function adminSet(d) {

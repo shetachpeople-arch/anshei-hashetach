@@ -66,13 +66,14 @@ function draw(){
   badge('pn',D.pending.length); badge('rn',newRegs().length); badge('un',newUsers().length);
   var h='<p class="upd">עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</p>';
   migrate();
-  if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+'<button type="button" class="mealbtn" data-go="meal"><span>🗺️</span><b>תכנון טיול וארוחה</b><small>סדר כלים, ארוחה, ציוד וכרטיס טיול לקבוצה</small></button>'+home();
+  if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+'<button type="button" class="mealbtn" data-go="meal"><span>🗺️</span><b>תכנון טיול וארוחה</b><small>סדר כלים, ארוחה, ציוד ומי מביא מה</small></button><button type="button" class="mealbtn" data-go="tcard"><span>🎫</span><b>כרטיס טיול לקבוצה</b><small>מפגש, שעות, מסלול וקישור להרשמה</small></button>'+home();
   if(TAB==='pending') h+=pending();
   if(TAB==='ads') h+=ads();
   if(TAB==='regs') h+=lockCard()+laterCard()+regs();
   if(TAB==='users') h+=users();
   if(TAB==='prices') h+=pricesTab();
   if(TAB==='meal') h+='<div id="mealRoot"></div>';
+  if(TAB==='tcard') h+='<div id="tcRoot"></div>';
   app.innerHTML=h; wire(); window.scrollTo(0,0);
 }
 function badge(id,n){var e=$(id);if(!e)return;e.textContent=n;e.hidden=!n}
@@ -269,7 +270,8 @@ function wire(){
     if(b.dataset.set!=='מאושר'&&!b.classList.contains('sure')){b.classList.add('sure');var t=b.textContent;b.textContent='בטוח? שוב';setTimeout(function(){if(b.isConnected){b.classList.remove('sure');b.textContent=t}},3000);return}
     setStatus(b.dataset.id,b.dataset.set,b)}});
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){go(b.dataset.go)}});
-  if(TAB==='meal'&&window.MEAL)MEAL.mount($('mealRoot'),{trips:TRIPOBJ,esc:esc,toast:toast,cfg:D&&D.mealCfg,saveCfg:function(c){return post({action:'adminMeal',idToken:AUTH.get().t,cfg:c}).then(function(j){if(D)D.mealCfg=j.cfg;return j.cfg})},regs:function(L){
+  if(TAB==='tcard'&&window.TCARD)TCARD.mount($('tcRoot'),{trips:TRIPOBJ,esc:esc,toast:toast,closed:function(){return (D&&D.closed)||[]},info:tripInfo,save:saveTrip});
+  if(TAB==='meal'&&window.MEAL)MEAL.mount($('mealRoot'),{trips:TRIPOBJ,esc:esc,toast:toast,info:tripInfo,saveTrip:saveTrip,cfg:D&&D.mealCfg,saveCfg:function(c){return post({action:'adminMeal',idToken:AUTH.get().t,cfg:c}).then(function(j){if(D)D.mealCfg=j.cfg;return j.cfg})},regs:function(L){
     var g=regGroups().filter(function(x){return x.trip===L})[0]; if(!g) return [];
     return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.name).toLowerCase(),name:r.name,veh:vehOf(r),pax:paxOf(r)}})}});
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
@@ -319,7 +321,10 @@ function wire(){
 }
 [].forEach.call(tabs.querySelectorAll('button'),function(b){b.onclick=function(){go(b.dataset.t)}});
 // כפתור "אחורה" בטלפון: חוזר ללשונית הקודמת / סוגר חלון פתוח, ולא יוצא מלוח הניהול
-var TABS=['home','pending','ads','regs','users','prices','meal'];
+// פרטי טיול שנשמרו (מפגש, שעות, מסלול...) לפי תאריך
+function tripInfo(){return (D&&D.tripInfo)||{}}
+function saveTrip(date,info){return post({action:'adminTrip',idToken:AUTH.get().t,date:date,info:info}).then(function(j){if(D)D.tripInfo=j.info;return j.info})}
+var TABS=['home','pending','ads','regs','users','prices','meal','tcard'];
 function go(t){if(t===TAB)return;TAB=t;history.pushState({tab:t},'','#'+t);if(D)draw();window.scrollTo(0,0)}
 (function(){var h=location.hash.slice(1);if(TABS.indexOf(h)>=0)TAB=h;history.replaceState({tab:TAB},'',TAB==='home'?location.pathname:'#'+TAB)})();
 window.addEventListener('popstate',function(e){

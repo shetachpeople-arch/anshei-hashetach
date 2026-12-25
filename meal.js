@@ -161,7 +161,9 @@ function render(){
   if(S.view==='cfg'){renderCfg();return}
   var h='<div class="card meal"><h2>🗺️ תכנון טיול וארוחה</h2>';
   h+='<button type="button" class="mcfgbtn" id="mCfg">⚙️ הגדרות קבועות לכל הטיולים</button>';
-  h+='<label class="mtrip">טיול<select id="mT">'+trips().map(function(t,i){var l=TRIPAPI.label(t);return '<option value="'+i+'"'+(l===S.trip?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select></label></div>';
+  h+='<label class="mtrip">טיול<select id="mT">'+trips().map(function(t,i){var l=TRIPAPI.label(t);return '<option value="'+i+'"'+(l===S.trip?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select></label>';
+  var tt=tripObj(); if(tt) h+='<label class="mtrip">🗺️ קישור למסלול באופרוד<span class="mroute"><input id="mRoute" type="url" inputmode="url" dir="ltr" placeholder="https://..." value="'+esc(tdet(tt).route||'')+'"><button type="button" id="mRouteGo">שמירה</button></span></label>';
+  h+='</div>';
   // כלים
   var unk=unknown();
   h+='<div class="card"><h2>🚙 כלים לפי סדר נסיעה <small class="mcnt">'+V+' כלים · '+people()+' אנשים</small></h2>'+
@@ -187,6 +189,7 @@ function render(){
       return '<div class="mrow"><span>'+esc(x.n)+'</span><input type="number" step="0.5" min="0" inputmode="decimal" data-q="'+esc(x.n)+'" value="'+fmt(x.q)+'" aria-label="כמות"><small>'+esc(x.u)+'</small><input type="number" step="0.5" min="0" inputmode="decimal" data-c="'+esc(x.n)+'" value="'+fmt(x.cost)+'" aria-label="מחיר ליחידה"><small>₪</small><button type="button" data-rm="'+esc(x.n)+'" aria-label="הסרה">✕</button></div>'}).join('')}).join('');
     if(S.edit) h+='<div class="madd"><input id="naN" placeholder="פריט חדש"><input id="naQ" type="number" inputmode="decimal" placeholder="כמות"><input id="naU" placeholder="יחידה"><input id="naC" type="number" inputmode="decimal" placeholder="₪ ליח\'"><button type="button" id="naGo">הוספה</button></div>'+
       '<button type="button" class="mreset" id="mReset">ביטול השינויים של הטיול הזה</button><p class="m mhint">שינוי כאן הוא רק לטיול הזה, והכמות נשארת קבועה (לא משתנה לפי מספר האנשים). לשינוי לכל הטיולים: ⚙️ הגדרות קבועות למעלה.</p>';
+    h+='<div class="mshare"><button type="button" class="b-ok" id="mFoodWa">📤 שליחת רשימת האוכל לוואטסאפ</button><button type="button" id="mFoodCopy">העתקה</button></div>';
     h+='</div>';
     h+='<div class="card"><h2>🔧 ציוד <button type="button" class="medit" id="mEditG">'+(S.egear?'סיום עריכה':'עריכה')+'</button></h2>'+gear.map(function(g){
       if(!S.egear) return '<div class="row"><span>'+esc(g[0])+(g[2]?' <small class="mchg">✎</small>':'')+'</span><b>'+g[1]+'</b></div>';
@@ -197,20 +200,30 @@ function render(){
     var txt=card(items,total,PP,duties);
     h+='<div class="card"><h2>🎫 כרטיס טיול לקבוצה</h2><pre class="mcard">'+esc(txt)+'</pre>'+
       '<div class="mshare"><button type="button" class="b-ok" id="mWa">שליחה לוואטסאפ</button><button type="button" id="mCopy">העתקה</button></div></div>';
-    S.text=txt;
+    S.text=txt; S.food=foodText(duties,total,PP);
   }
   S.root.innerHTML=h; wire();
 }
 // הטקסט שנשלח לקבוצה: פרטי הטיול, סדר הנסיעה, מי מביא מה והקניות
+function tdet(t){if(!t)return {};var d=details(t.desc),I=(S.ctx.info&&S.ctx.info()||{})[t.date]||{};Object.keys(I).forEach(function(k){if(I[k])d[k]=I[k]});return d}
+// רשימת האוכל בלבד: מי קונה ומביא מה, בלי פרטי הטיול
+function foodText(duties,total,PP){
+  var t=tripObj(), M=MENUS[S.plan.menu], o=['*'+M.ic+' '+M.name+' · '+(t?t.name.trim():S.trip)+'*'];
+  if(t) o.push('📅 '+nice(t.date));
+  o.push('','*מי מביא מה:*');
+  duties.forEach(function(x){o.push('','*'+x.who+'*');if(x.shop)o.push('🛒 '+x.shop);if(x.gear)o.push('🔧 '+x.gear)});
+  o.push('','💰 עלות משוערת: '+money(total)+' · '+money(total/PP)+' לאדם');
+  return o.join('\n');
+}
 function card(items,total,PP,duties){
-  var t=tripObj(), d=t?details(t.desc):{}, M=MENUS[S.plan.menu], L=S.plan.list, o=[];
+  var t=tripObj(), d=tdet(t), M=MENUS[S.plan.menu], L=S.plan.list, o=[];
   o.push('*🚙 אנשי השטח · '+(t?t.name.trim():S.trip)+'*');
   if(t) o.push('📅 '+nice(t.date)+(t.place?' · '+t.place.replace(/,\s*ישראל$/,''):''));
   if(d.meet) o.push('📍 מפגש: '+d.meet);
   if(d.gather||d.depart) o.push('⏰ '+[d.gather?'התכנסות '+d.gather:'',d.depart?'יציאה '+d.depart:''].filter(Boolean).join(' · '));
   if(d.food) o.push('🍳 עצירת אוכל: '+d.food);
   if(d.back) o.push('🏁 חזרה משוערת: '+d.back);
-  if(t) o.push('🔗 כל הפרטים: '+location.origin+'/trip.html?t='+t.date);
+  if(d.route) o.push('🗺️ המסלול באופרוד: '+d.route);
   o.push('','*סדר נסיעה ('+L.length+' כלים, '+PP+' אנשים):*');
   L.forEach(function(v,i){var n=+v.pax||+v.paxOv;o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:'')+' · '+(n||'?')+' 👤')});
   o.push('','*'+M.ic+' '+M.name+': מי מביא מה*');
@@ -245,6 +258,15 @@ function wire(){
   all('[data-grm]',function(b){b.onclick=function(){var n=b.dataset.grm;if(P.gear.add.some(function(x){return x.n===n}))P.gear.add=P.gear.add.filter(function(x){return x.n!==n});else P.gear.rm.push(n);done()}});
   if(q('#ngGo')) q('#ngGo').onclick=function(){var n=q('#ngN').value.trim();if(!n)return;P.gear.add.push({n:n,q:parseInt(q('#ngQ').value,10)||1});done()};
   if(q('#mResetG')) q('#mResetG').onclick=function(){P.gear={ov:{},rm:[],add:[]};done()};
+  function share(x){if(navigator.share){navigator.share({text:x}).catch(function(){});return}window.open('https://wa.me/?text='+encodeURIComponent(x),'_blank','noopener')}
+  function copy(x){(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast('✓ הועתק. אפשר להדביק בקבוצה')}).catch(function(){window.prompt('העתיקו:',x)})}
+  if(q('#mFoodWa')) q('#mFoodWa').onclick=function(){share(S.food)};
+  if(q('#mFoodCopy')) q('#mFoodCopy').onclick=function(){copy(S.food)};
+  if(q('#mRouteGo')) q('#mRouteGo').onclick=function(){var t=tripObj(),v=q('#mRoute').value.trim(),b=this;if(!t)return;
+    if(v&&!/^https:\/\//.test(v)){toast('הקישור צריך להתחיל ב-https://');return}
+    if(!S.ctx.saveTrip){toast('לא זמין');return}
+    var I=JSON.parse(JSON.stringify((S.ctx.info()||{})[t.date]||{}));I.route=v;b.disabled=true;
+    S.ctx.saveTrip(t.date,I).then(function(){toast('✓ המסלול נשמר. מופיע גם בדף הטיול');render()}).catch(function(e){b.disabled=false;toast(e&&e.message?e.message:'השמירה לא הצליחה, נסה שוב בעוד כמה דקות')})};
   if(q('#mCopy')) q('#mCopy').onclick=function(){var x=S.text;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast('✓ הועתק. אפשר להדביק בקבוצה')}).catch(function(){window.prompt('העתיקו:',x)})};
   if(q('#mWa')) q('#mWa').onclick=function(){var x=S.text;if(navigator.share){navigator.share({text:x}).catch(function(){});return}window.open('https://wa.me/?text='+encodeURIComponent(x),'_blank','noopener')};
 }
