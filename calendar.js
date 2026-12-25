@@ -53,7 +53,12 @@ var REGIONS=[
   [/גליל|מירון|צפת/,'טיול בגליל: יערות, דרכי עפר בין כפרים ותצפיות על הרים ועמקים. בחורף יש בוץ ומים בשבילים.']];
 function regionText(t){var s=((t&&t.name)||'')+' '+((t&&t.place)||'');for(var i=0;i<REGIONS.length;i++)if(REGIONS[i][0].test(s))return REGIONS[i][1];
   var p=t&&t.place?t.place.replace(/,\s*ישראל$/,''):'';return 'טיול שטח של אנשי השטח'+(p?' באזור '+p:'')+': דרכי עפר, נופים פתוחים וחברה טובה. נוסעים בשיירה, שומרים מרחק ומשאירים את השטח נקי.'}
-window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,info:infoMap,meetParts:meetParts,gearText:gearText,regionText:regionText,GEAR_DEF:GEAR_DEF,FUEL:FUEL,SPRING_GEAR:SPRING_GEAR,isOpen:isOpen,OPENP:OPENP,today:todayK};
+// עצירת אוכל: foodStop '0' = אין (עוצרים בדרך). אחרת יש, עם טקסט קצר
+var FOOD_YES='נעשה עצירה להכנת ארוחת שטח שנביא מראש, כמיטב המסורת 🍳', FOOD_NO='אין עצירת אוכל מאורגנת. נעצור בעגלת קפה או פודטראק על הדרך ☕';
+function foodStopText(v){return v.foodStop==='0'?FOOD_NO:((v.foodText||'').trim()||FOOD_YES)}
+// אזור כללי לפרסום לפני ההרשמה (בלי נקודת מפגש מדויקת)
+function areaOf(t,v){if(v&&v.area)return v.area;var p=t&&t.place?t.place.replace(/,\s*ישראל$/,'').trim():'';return p?(/^אזור/.test(p)?p:'אזור '+p):''}
+window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,info:infoMap,foodStopText:foodStopText,areaOf:areaOf,FOOD_YES:FOOD_YES,FOOD_NO:FOOD_NO,meetParts:meetParts,gearText:gearText,regionText:regionText,GEAR_DEF:GEAR_DEF,FUEL:FUEL,SPRING_GEAR:SPRING_GEAR,isOpen:isOpen,OPENP:OPENP,today:todayK};
 
 // בדף ההרשמה: רק הטיול הקרוב, בלי אפשרות לשנות
 var field=document.getElementById('d');

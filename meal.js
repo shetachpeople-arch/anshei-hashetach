@@ -162,8 +162,15 @@ function render(){
   var h='<div class="card meal"><h2>🗺️ תכנון טיול וארוחה</h2>';
   h+='<button type="button" class="mcfgbtn" id="mCfg">⚙️ הגדרות קבועות לכל הטיולים</button>';
   h+='<label class="mtrip">טיול<select id="mT">'+trips().map(function(t,i){var l=TRIPAPI.label(t);return '<option value="'+i+'"'+(l===S.trip?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select></label>';
-  var tt=tripObj(); if(tt) h+='<label class="mtrip">🗺️ קישור למסלול באופרוד<span class="mroute"><input id="mRoute" type="url" inputmode="url" dir="ltr" placeholder="https://..." value="'+esc(tdet(tt).route||'')+'"><button type="button" id="mRouteGo">שמירה</button></span></label>';
   h+='</div>';
+  // שלב 2: פרטים שנשלחים רק לנרשמים
+  var tt=tripObj(), TD=tdet(tt), noFood=TD.foodStop==='0';
+  if(tt) h+='<div class="card tcf"><h2 class="tcwide">🔒 פרטים לנרשמים <small class="mcnt">שלב 2</small></h2>'+
+    '<label class="tcwide">📍 נקודת מפגש מדויקת<input id="s2meet" value="'+esc(TD.meet||'')+'" placeholder="כתובת, או הדבקת קישור מוויז"></label>'+
+    '<label class="tcwide">🗺️ קישור למסלול באופרוד<input id="s2route" type="url" inputmode="url" dir="ltr" value="'+esc(TD.route||'')+'" placeholder="https://..."></label>'+
+    (noFood?'':'<label class="tcwide">🍳 איפה עוצרים לאכול<input id="s2food" value="'+esc(TD.food||'')+'" placeholder="למשל: חניון הלילה בנחל…"></label>')+
+    '<button type="button" class="b-ok tcsave" id="s2save">💾 שמירת הפרטים</button>'+
+    '<p class="m mhint tcwide">השעות, מה להביא ועצירת האוכל נלקחים מכרטיס הטיול (שלב 1).</p></div>';
   // כלים
   var unk=unknown();
   h+='<div class="card"><h2>🚙 כלים לפי סדר נסיעה <small class="mcnt">'+V+' כלים · '+people()+' אנשים</small></h2>'+
@@ -174,6 +181,8 @@ function render(){
       '<select class="mvpax'+(!(+v.pax)&&!(+v.paxOv)?' mvunk':'')+'" data-i="'+i+'" aria-label="אנשים בכלי">'+(v.src==='reg'?'<option value="0">?</option>':'')+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(n===(+v.pax||+v.paxOv)?' selected':'')+'>'+n+'</option>'}).join('')+'</select>')+
     '<div class="mvbtn"><button type="button" data-up="'+i+'" aria-label="למעלה"'+(i?'':' disabled')+'>▲</button><button type="button" data-down="'+i+'" aria-label="למטה"'+(i<V-1?'':' disabled')+'>▼</button><button type="button" data-del="'+i+'" aria-label="הסרה">✕</button></div></div>'}).join('');
   h+='<div class="mvadd"><button type="button" id="mAdd">+ הוספת כלי</button>'+(P.removed.length?'<button type="button" id="mRestore">החזרת נרשמים שהוסרו ('+P.removed.length+')</button>':'')+'</div></div>';
+  if(noFood){h+='<div class="card"><p class="m mhint">☕ בכרטיס הטיול סומן שאין עצירת אוכל, לכן אין רשימת קניות. אפשר לשנות את זה ב"כרטיס טיול לקבוצה".</p></div>';
+    if(V){S.food=S.text=stage2([],0,PP,true);h+=stage2Card(esc)}S.root.innerHTML=h;wire();return}
   // תפריט
   h+='<div class="card"><h2>🍽️ ארוחה</h2><div class="mseg" role="radiogroup">'+Object.keys(MENUS).map(function(k){return '<button type="button" role="radio" aria-checked="'+(k===P.menu)+'" data-menu="'+k+'">'+MENUS[k].ic+' '+MENUS[k].name+'</button>'}).join('')+'</div>'+
     (P.prev?'<p class="m mhint">בטיול הקודם הייתה ארוחת '+LBL[P.prev]+', לכן הפעם מוצעת '+LBL[P.prev==='schnitzel'?'shawarma':'schnitzel']+'.</p>':'')+'</div>';
@@ -189,7 +198,7 @@ function render(){
       return '<div class="mrow"><span>'+esc(x.n)+'</span><input type="number" step="0.5" min="0" inputmode="decimal" data-q="'+esc(x.n)+'" value="'+fmt(x.q)+'" aria-label="כמות"><small>'+esc(x.u)+'</small><input type="number" step="0.5" min="0" inputmode="decimal" data-c="'+esc(x.n)+'" value="'+fmt(x.cost)+'" aria-label="מחיר ליחידה"><small>₪</small><button type="button" data-rm="'+esc(x.n)+'" aria-label="הסרה">✕</button></div>'}).join('')}).join('');
     if(S.edit) h+='<div class="madd"><input id="naN" placeholder="פריט חדש"><input id="naQ" type="number" inputmode="decimal" placeholder="כמות"><input id="naU" placeholder="יחידה"><input id="naC" type="number" inputmode="decimal" placeholder="₪ ליח\'"><button type="button" id="naGo">הוספה</button></div>'+
       '<button type="button" class="mreset" id="mReset">ביטול השינויים של הטיול הזה</button><p class="m mhint">שינוי כאן הוא רק לטיול הזה, והכמות נשארת קבועה (לא משתנה לפי מספר האנשים). לשינוי לכל הטיולים: ⚙️ הגדרות קבועות למעלה.</p>';
-    h+='<div class="mshare"><button type="button" class="b-ok" id="mFoodWa">📤 שליחת רשימת האוכל לוואטסאפ</button><button type="button" id="mFoodCopy">העתקה</button></div>';
+    h+='<div class="mshare"><button type="button" class="b-ok" id="mFoodWa">📤 שליחה לנרשמים בוואטסאפ</button><button type="button" id="mFoodCopy">העתקה</button></div><p class="m mhint">ההודעה כוללת נקודת מפגש, מסלול, שעות, סדר נסיעה ומי מביא מה (ראו למטה).</p>';
     h+='</div>';
     h+='<div class="card"><h2>🔧 ציוד <button type="button" class="medit" id="mEditG">'+(S.egear?'סיום עריכה':'עריכה')+'</button></h2>'+gear.map(function(g){
       if(!S.egear) return '<div class="row"><span>'+esc(g[0])+(g[2]?' <small class="mchg">✎</small>':'')+'</span><b>'+g[1]+'</b></div>';
@@ -197,40 +206,43 @@ function render(){
       (S.egear?'<div class="madd"><input id="ngN" placeholder="ציוד נוסף"><input id="ngQ" type="number" inputmode="numeric" placeholder="כמה"><button type="button" id="ngGo">הוספה</button></div><button type="button" class="mreset" id="mResetG">ביטול השינויים בציוד לטיול הזה</button>':'')+'</div>';
     h+='<div class="card"><h2>🧰 מי מביא מה</h2>'+duties.map(function(d){return '<div class="mduty"><b>'+esc(d.who)+'</b>'+(d.shop?'<p>🛒 '+esc(d.shop)+' <small class="mprice">(בערך '+money(d.sum)+')</small></p>':'')+(d.gear?'<p>🔧 '+esc(d.gear)+'</p>':'')+'</div>'}).join('')+'</div>';
     h+='<div class="card"><h2>📋 תוכנית עבודה</h2><ol class="mplan">'+planOf(P.menu).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol></div>';
-    var txt=card(items,total,PP,duties);
-    h+='<div class="card"><h2>🎫 כרטיס טיול לקבוצה</h2><pre class="mcard">'+esc(txt)+'</pre>'+
-      '<div class="mshare"><button type="button" class="b-ok" id="mWa">שליחה לוואטסאפ</button><button type="button" id="mCopy">העתקה</button></div></div>';
-    S.text=txt; S.food=foodText(duties,total,PP);
+    S.text=S.food=stage2(duties,total,PP,false);
+    h+=stage2Card(esc);
   }
   S.root.innerHTML=h; wire();
 }
 // הטקסט שנשלח לקבוצה: פרטי הטיול, סדר הנסיעה, מי מביא מה והקניות
 function tdet(t){if(!t)return {};var d=details(t.desc),I=(S.ctx.info&&S.ctx.info()||{})[t.date]||{};Object.keys(I).forEach(function(k){if(I[k])d[k]=I[k]});return d}
-// רשימת האוכל בלבד: מי קונה ומביא מה, בלי פרטי הטיול
-function foodText(duties,total,PP){
-  var t=tripObj(), M=MENUS[S.plan.menu], o=['*'+M.ic+' '+M.name+' · '+(t?t.name.trim():S.trip)+'*'];
-  if(t) o.push('📅 '+nice(t.date));
-  o.push('','*מי מביא מה:*');
-  duties.forEach(function(x){o.push('','*'+x.who+'*');if(x.shop)o.push('🛒 '+x.shop);if(x.gear)o.push('🔧 '+x.gear)});
-  o.push('','💰 עלות משוערת: '+money(total)+' · '+money(total/PP)+' לאדם');
-  return o.join('\n');
-}
-function card(items,total,PP,duties){
+function isFri(k){return k&&new Date(k+'T12:00:00Z').getUTCDay()===5}
+// שלב 2: הודעה לנרשמים. נקודת מפגש, מסלול, שעות ומה להביא (מכרטיס הטיול), האוכל, סדר נסיעה ומי מביא מה
+function stage2(duties,total,PP,noFood){
   var t=tripObj(), d=tdet(t), M=MENUS[S.plan.menu], L=S.plan.list, o=[];
-  o.push('*🚙 אנשי השטח · '+(t?t.name.trim():S.trip)+'*');
-  if(t) o.push('📅 '+nice(t.date)+(t.place?' · '+t.place.replace(/,\s*ישראל$/,''):''));
-  if(d.meet) o.push('📍 מפגש: '+d.meet);
-  if(d.gather||d.depart) o.push('⏰ '+[d.gather?'התכנסות '+d.gather:'',d.depart?'יציאה '+d.depart:''].filter(Boolean).join(' · '));
-  if(d.food) o.push('🍳 עצירת אוכל: '+d.food);
+  o.push('*🚙 '+(t?t.name.trim():S.trip)+' · פרטים לנרשמים*');
+  if(t) o.push('📅 '+nice(t.date));
+  o.push('');
+  var mp=TRIPAPI.meetParts(d.meet);
+  if(mp.text) o.push('📍 נקודת מפגש: '+mp.text);
+  if(mp.url) o.push((mp.text?'🧭 ניווט בוויז: ':'📍 נקודת מפגש (ניווט בוויז): ')+mp.url);
+  if(d.gather||d.depart) o.push('⏰ '+[d.gather?'התכנסות '+d.gather:'',d.depart?'יציאה לשטח '+d.depart:''].filter(Boolean).join(' · '));
   if(d.back) o.push('🏁 חזרה משוערת: '+d.back);
+  o.push('⛽ '+TRIPAPI.FUEL);
   if(d.route) o.push('🗺️ המסלול באופרוד: '+d.route);
+  if(noFood) o.push('☕ '+TRIPAPI.FOOD_NO.replace(/\s*☕$/,''));
+  else o.push(M.ic+' עצירת אוכל: '+M.name+(d.food?' · '+d.food:''));
+  if(d.spring) o.push('💦 יש טבילה במעיין!');
+  if(t&&(isFri(t.date)||isFri(t.end))) o.push('🕯️ משתדלים לחזור לפני כניסת השבת');
+  var gt=TRIPAPI.gearText(d); if(gt) o.push('🎒 מה להביא בכלי: '+gt);
   o.push('','*סדר נסיעה ('+L.length+' כלים, '+PP+' אנשים):*');
   L.forEach(function(v,i){var n=+v.pax||+v.paxOv;o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:'')+' · '+(n||'?')+' 👤')});
-  o.push('','*'+M.ic+' '+M.name+': מי מביא מה*');
-  duties.forEach(function(x){o.push('','*'+x.who+'*');if(x.shop)o.push('🛒 '+x.shop);if(x.gear)o.push('🔧 '+x.gear)});
-  o.push('','💰 עלות משוערת: '+money(total)+' · '+money(total/PP)+' לאדם');
+  if(!noFood&&duties.length){
+    o.push('','*'+M.ic+' '+M.name+': מי מביא מה*');
+    duties.forEach(function(x){o.push('','*'+x.who+'*');if(x.shop)o.push('🛒 '+x.shop);if(x.gear)o.push('🔧 '+x.gear)});
+    o.push('','💰 עלות משוערת: '+money(total)+' · '+money(total/PP)+' לאדם');
+  }
   return o.join('\n');
 }
+function stage2Card(esc){return '<div class="card"><h2>📨 הודעה לנרשמים <small class="mcnt">שלב 2</small></h2><pre class="mcard">'+esc(S.text)+'</pre>'+
+  '<div class="mshare"><button type="button" class="b-ok" id="mWa">שליחה לוואטסאפ</button><button type="button" id="mCopy">העתקה</button></div></div>'}
 function wire(){
   var R=S.root, P=S.plan, esc=S.ctx.esc, toast=S.ctx.toast;
   function q(s){return R.querySelector(s)} function all(s,f){[].forEach.call(R.querySelectorAll(s),f)}
@@ -262,11 +274,11 @@ function wire(){
   function copy(x){(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast('✓ הועתק. אפשר להדביק בקבוצה')}).catch(function(){window.prompt('העתיקו:',x)})}
   if(q('#mFoodWa')) q('#mFoodWa').onclick=function(){share(S.food)};
   if(q('#mFoodCopy')) q('#mFoodCopy').onclick=function(){copy(S.food)};
-  if(q('#mRouteGo')) q('#mRouteGo').onclick=function(){var t=tripObj(),v=q('#mRoute').value.trim(),b=this;if(!t)return;
-    if(v&&!/^https:\/\//.test(v)){toast('הקישור צריך להתחיל ב-https://');return}
+  if(q('#s2save')) q('#s2save').onclick=function(){var t=tripObj(),b=this;if(!t)return;
+    var r=q('#s2route').value.trim();if(r&&!/^https:\/\//.test(r)){toast('קישור המסלול צריך להתחיל ב-https://');return}
     if(!S.ctx.saveTrip){toast('לא זמין');return}
-    var I=JSON.parse(JSON.stringify((S.ctx.info()||{})[t.date]||{}));I.route=v;b.disabled=true;
-    S.ctx.saveTrip(t.date,I).then(function(){toast('✓ המסלול נשמר. מופיע גם בדף הטיול');render()}).catch(function(e){b.disabled=false;toast(e&&e.message?e.message:'השמירה לא הצליחה, נסה שוב בעוד כמה דקות')})};
+    var I=JSON.parse(JSON.stringify((S.ctx.info()||{})[t.date]||{}));I.meet=q('#s2meet').value.trim();I.route=r;if(q('#s2food'))I.food=q('#s2food').value.trim();b.disabled=true;
+    S.ctx.saveTrip(t.date,I).then(function(){toast('✓ הפרטים לנרשמים נשמרו');render()}).catch(function(e){b.disabled=false;toast(e&&e.message?e.message:'השמירה לא הצליחה, נסה שוב בעוד כמה דקות')})};
   if(q('#mCopy')) q('#mCopy').onclick=function(){var x=S.text;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast('✓ הועתק. אפשר להדביק בקבוצה')}).catch(function(){window.prompt('העתיקו:',x)})};
   if(q('#mWa')) q('#mWa').onclick=function(){var x=S.text;if(navigator.share){navigator.share({text:x}).catch(function(){});return}window.open('https://wa.me/?text='+encodeURIComponent(x),'_blank','noopener')};
 }
