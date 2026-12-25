@@ -92,11 +92,16 @@ function sync(){
   var regs=S.ctx.regs(S.trip), ids={}, P=S.plan;
   regs.forEach(function(r){ids[r.id]=r});
   P.list=P.list.filter(function(v){return v.src!=='reg'||ids[v.id]});
+  P.list.forEach(function(v){if(v.src==='reg'){v.pax=ids[v.id].pax||0; if(!v.name) v.name=ids[v.id].name; v.veh=ids[v.id].veh}});
   var have={};P.list.forEach(function(v){have[v.id]=1});
-  regs.forEach(function(r){if(!have[r.id]&&P.removed.indexOf(r.id)<0)P.list.push({id:r.id,src:'reg',name:r.name,veh:r.veh,pax:r.pax||2,regName:r.name})});
+  regs.forEach(function(r){if(!have[r.id]&&P.removed.indexOf(r.id)<0)P.list.push({id:r.id,src:'reg',name:r.name,veh:r.veh,pax:r.pax||0})});
 }
 function ed(){var e=S.plan.ed[S.plan.menu];if(!e)e=S.plan.ed[S.plan.menu]={ov:{},rm:[],add:[]};return e}
-function people(){return S.plan.list.reduce(function(a,v){return a+(+v.pax||0)},0)}
+// אנשים בכלי: לפי ההרשמה. מי שלא ציין: מה שבחרת ידנית, ואם לא בחרת, מחושב כ-2
+var ASSUME=2;
+function paxOf(v){return +v.pax||+v.paxOv||ASSUME}
+function unknown(){return S.plan.list.filter(function(v){return !(+v.pax)&&!(+v.paxOv)}).length}
+function people(){return S.plan.list.reduce(function(a,v){return a+paxOf(v)},0)}
 function shopping(P){var M=MENUS[S.plan.menu],E=ed(),out=[];
   M.items.forEach(function(it){if(E.rm.indexOf(it.n)>=0)return;var o=E.ov[it.n]||{};out.push({n:it.n,c:it.c,u:it.u,q:o.q!=null?o.q:qty(it,P),cost:o.cost!=null?o.cost:it.cost,edited:o.q!=null||o.cost!=null})});
   E.add.forEach(function(a){out.push({n:a.n,c:'נוספו',u:a.u||'יח\'',q:+a.q||0,cost:+a.cost||0,added:true})});
@@ -118,12 +123,15 @@ function split(gear,B){
 function render(){
   var esc=S.ctx.esc, P=S.plan, L=P.list, PP=Math.max(1,people()), V=L.length, B=Math.max(1,Math.ceil(PP/10)), M=MENUS[P.menu];
   var h='<div class="card meal"><h2>🗺️ תכנון טיול וארוחה</h2>';
-  h+='<label class="mtrip">טיול<select id="mT">'+trips().map(function(t){var l=TRIPAPI.label(t);return '<option'+(l===S.trip?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select></label></div>';
+  h+='<label class="mtrip">טיול<select id="mT">'+trips().map(function(t,i){var l=TRIPAPI.label(t);return '<option value="'+i+'"'+(l===S.trip?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select></label></div>';
   // כלים
-  h+='<div class="card"><h2>🚙 כלים לפי סדר נסיעה <small class="mcnt">'+V+' כלים · '+people()+' אנשים</small></h2>';
+  var unk=unknown();
+  h+='<div class="card"><h2>🚙 כלים לפי סדר נסיעה <small class="mcnt">'+V+' כלים · '+people()+' אנשים</small></h2>'+
+    (unk?'<p class="m mhint">'+(unk===1?'כלי אחד לא ציין':unk+' כלים לא ציינו')+' כמה מגיעים (מסומן ?). בחישוב נספרים '+ASSUME+' בכלי. אפשר לבחור מספר ידנית.</p>':'');
   if(!V) h+='<p class="m mhint">עדיין אין נרשמים לטיול הזה. אפשר להוסיף כלים ידנית.</p>';
   h+=L.map(function(v,i){return '<div class="mveh" data-i="'+i+'"><i class="num">'+(i+1)+'</i><div class="mvin"><input class="mvname" data-i="'+i+'" value="'+esc(v.name||'')+'" placeholder="שם הנהג"><small>'+esc(v.veh||(v.src==='manual'?'נוסף ידנית':''))+'</small></div>'+
-    '<select class="mvpax" data-i="'+i+'" aria-label="אנשים בכלי">'+[1,2,3,4,5].map(function(n){return '<option'+(n===+v.pax?' selected':'')+'>'+n+'</option>'}).join('')+'</select>'+
+    (v.src==='reg'&&+v.pax?'<span class="mvpax mvsync" title="לפי ההרשמה">'+v.pax+'</span>':
+      '<select class="mvpax'+(!(+v.pax)&&!(+v.paxOv)?' mvunk':'')+'" data-i="'+i+'" aria-label="אנשים בכלי">'+(v.src==='reg'?'<option value="0">?</option>':'')+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(n===(+v.pax||+v.paxOv)?' selected':'')+'>'+n+'</option>'}).join('')+'</select>')+
     '<div class="mvbtn"><button type="button" data-up="'+i+'" aria-label="למעלה"'+(i?'':' disabled')+'>▲</button><button type="button" data-down="'+i+'" aria-label="למטה"'+(i<V-1?'':' disabled')+'>▼</button><button type="button" data-del="'+i+'" aria-label="הסרה">✕</button></div></div>'}).join('');
   h+='<div class="mvadd"><button type="button" id="mAdd">+ הוספת כלי</button>'+(P.removed.length?'<button type="button" id="mRestore">החזרת נרשמים שהוסרו ('+P.removed.length+')</button>':'')+'</div></div>';
   // תפריט
@@ -166,7 +174,7 @@ function card(items,total,PP,sp){
   if(d.back) o.push('🏁 חזרה משוערת: '+d.back);
   if(t) o.push('🔗 כל הפרטים: '+location.origin+'/trip.html?t='+t.date);
   o.push('','*סדר נסיעה ('+L.length+' כלים, '+PP+' אנשים):*');
-  L.forEach(function(v,i){o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:'')+' · '+v.pax+' 👤')});
+  L.forEach(function(v,i){var n=+v.pax||+v.paxOv;o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:'')+' · '+(n||'?')+' 👤')});
   o.push('','*'+M.ic+' '+M.name+'*','*מי מביא מה:*');
   sp.forEach(function(x){o.push('• '+x.who+': '+x.what)});
   o.push('','*🛒 קניות:*');
@@ -178,9 +186,9 @@ function wire(){
   var R=S.root, P=S.plan, esc=S.ctx.esc, toast=S.ctx.toast;
   function q(s){return R.querySelector(s)} function all(s,f){[].forEach.call(R.querySelectorAll(s),f)}
   function done(){savePlan();render()}
-  var t=q('#mT'); if(t) t.onchange=function(){open(t.value)};
+  var t=q('#mT'); if(t) t.onchange=function(){var x=trips()[+t.value]; if(x) open(TRIPAPI.label(x))};
   all('.mvname',function(e){e.onchange=function(){P.list[+e.dataset.i].name=e.value.trim();done()}});
-  all('.mvpax',function(e){e.onchange=function(){P.list[+e.dataset.i].pax=+e.value;done()}});
+  all('select.mvpax',function(e){e.onchange=function(){var v=P.list[+e.dataset.i];if(v.src==='reg')v.paxOv=+e.value;else v.pax=+e.value;done()}});
   all('[data-up]',function(b){b.onclick=function(){var i=+b.dataset.up;if(i<1)return;var x=P.list.splice(i,1)[0];P.list.splice(i-1,0,x);done()}});
   all('[data-down]',function(b){b.onclick=function(){var i=+b.dataset.down;if(i>=P.list.length-1)return;var x=P.list.splice(i,1)[0];P.list.splice(i+1,0,x);done()}});
   all('[data-del]',function(b){b.onclick=function(){var v=P.list[+b.dataset.del];if(!confirmDel(v))return;if(v.src==='reg')P.removed.push(v.id);P.list.splice(+b.dataset.del,1);done()}});
