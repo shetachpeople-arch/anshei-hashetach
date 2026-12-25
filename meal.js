@@ -152,8 +152,8 @@ function shopSplit(items,B){
 }
 function who(sp,shp){
   var out=[];S.plan.list.forEach(function(v,i){var g=sp.filter(function(x){return x.i===i})[0], s=shp[i]||[], sum=0;
-    var shop=s.map(function(c){return c.items.map(function(x){sum+=x.q*x.cost;return x.n+' '+qtxt(x)}).join(', ')}).join(', ');
-    if(g||shop) out.push({who:'כלי '+(i+1)+(v.name?' · '+v.name:''),nm:v.name||'כלי '+(i+1),gear:g?g.what:'',shop:shop,sum:sum})});
+    var shopL=[];s.forEach(function(c){c.items.forEach(function(x){sum+=x.q*x.cost;shopL.push(x.n+' '+qtxt(x))})});var shop=shopL.join(', ');
+    if(g||shop) out.push({who:'כלי '+(i+1)+(v.name?' · '+v.name:''),nm:v.name||'כלי '+(i+1),shopL:shopL,gearL:g?g.what.split(', '):[],gear:g?g.what:'',shop:shop,sum:sum})});
   return out;
 }
 function render(){
@@ -222,19 +222,19 @@ function stage2(duties,total,PP,noFood){
   var mp=TRIPAPI.meetParts(d.meet);
   if(mp.text) o.push('📍 נקודת מפגש: '+mp.text);
   if(mp.url) o.push((mp.text?'🧭 ניווט בוויז: ':'📍 נקודת מפגש (ניווט בוויז): ')+mp.url);
-  if(d.gather||d.depart) o.push('⏰ '+[d.gather?'התכנסות '+d.gather:'',d.depart?'יציאה לשטח '+d.depart:''].filter(Boolean).join(' · '));
-  if(d.back) o.push('🏁 חזרה משוערת: '+d.back);
-  o.push('⛽ '+TRIPAPI.FUEL);
+  if(d.gather||d.depart) o.push('⏰ *'+[d.gather?'התכנסות '+d.gather:'',d.depart?'יציאה לשטח '+d.depart:''].filter(Boolean).join(' · ')+'*');
+  if(d.back) o.push('🏁 *חזרה משוערת: '+d.back+'*');
+  o.push('⛽ *'+TRIPAPI.FUEL+'*');
   if(d.route) o.push('🗺️ המסלול באופרוד: '+d.route);
   o.push(noFood?'☕ עצירה בדרך: עגלת קפה או פודטראק':M.ic+' עצירת אוכל: '+LBL[S.plan.menu]);
-  if(d.spring) o.push('💦 יש טבילה במעיין!');
-  if(t&&(isFri(t.date)||isFri(t.end))) o.push('🕯️ משתדלים לחזור לפני כניסת השבת');
-  var gt=TRIPAPI.gearText(d); if(gt) o.push('🎒 מה להביא בכלי: '+gt);
+  if(d.spring) o.push('💦 *יש טבילה במעיין! להביא בגד ים, מגבת, כפכפים ובגדים להחלפה*');
+  if(t&&(isFri(t.date)||isFri(t.end))) o.push('🕯️ *משתדלים לחזור לפני כניסת השבת*');
+  var gt=(d.gear||'').trim(); if(gt) o.push('🎒 *מה להביא בכלי:* '+gt);
   o.push('','*🚙 סדר נסיעה:*');
   L.forEach(function(v,i){o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:''))});
   if(!noFood&&duties.length){
     o.push('','*'+M.ic+' '+M.name+': מי מביא מה*');
-    duties.forEach(function(x){o.push('','*'+x.nm+'*');if(x.shop)o.push('🛒 '+x.shop);if(x.gear)o.push('🔧 '+x.gear)});
+    duties.forEach(function(x){o.push('','*'+x.nm+'*');if(x.shopL.length){o.push('🛒 לקנות:');x.shopL.forEach(function(y){o.push('● '+y)})}if(x.gearL.length){o.push('🔧 להביא:');x.gearL.forEach(function(y){o.push('● '+y)})}});
   }
   o.push('','_אנחנו קבוצת חברים ולא גוף רשמי. כל אחד נוהג באחריותו, עם כלי תקין, רישוי וביטוח בתוקף._');
   o.push('','נתראה בשטח! 🚙💨');
