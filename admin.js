@@ -1,7 +1,7 @@
 // לוח ניהול: אישור מודעות, הרשמות, משתמשים וסטטיסטיקות. כל פעולה נבדקת בשרת מול חשבון המנהל.
 (function(){
 var ADMIN='shetachpeople@gmail.com', app=document.getElementById('app'), tabs=document.getElementById('tabs');
-var D=null, TAB='home', tripF=null, NEXT=null, LATER=[], Q='', UQ='';
+var D=null, TAB='home', tripF=null, NEXT=null, LATER=[], TRIPOBJ=[], Q='', UQ='';
 // מה כבר ראיתי: נשמר בטלפון, כדי לסמן "חדש" על הרשמות ומשתמשים שנוספו מאז
 var SEEN=(function(){try{return JSON.parse(localStorage.getItem('admSeen'))||null}catch(e){return null}})()||{regs:Date.now()-3*864e5,users:Date.now()-3*864e5};
 var PREV={regs:SEEN.regs,users:SEEN.users};
@@ -66,13 +66,13 @@ function draw(){
   badge('pn',D.pending.length); badge('rn',newRegs().length); badge('un',newUsers().length);
   var h='<p class="upd">עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</p>';
   migrate();
-  if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+'<button type="button" class="mealbtn" data-go="meal"><span>🍳</span><b>תכנון ארוחת שטח</b><small>רשימת קניות וציוד לפי מספר המשתתפים</small></button>'+home();
+  if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+'<button type="button" class="mealbtn" data-go="meal"><span>🗺️</span><b>תכנון טיול וארוחה</b><small>סדר כלים, ארוחה, ציוד וכרטיס טיול לקבוצה</small></button>'+home();
   if(TAB==='pending') h+=pending();
   if(TAB==='ads') h+=ads();
   if(TAB==='regs') h+=lockCard()+laterCard()+regs();
   if(TAB==='users') h+=users();
   if(TAB==='prices') h+=pricesTab();
-  if(TAB==='meal'&&window.MEAL){MEAL.init(NEXT||'',NEXT?nextSummary():null);h+=MEAL.view(esc)}
+  if(TAB==='meal') h+='<div id="mealRoot"></div>';
   app.innerHTML=h; wire(); window.scrollTo(0,0);
 }
 function badge(id,n){var e=$(id);if(!e)return;e.textContent=n;e.hidden=!n}
@@ -269,7 +269,9 @@ function wire(){
     if(b.dataset.set!=='מאושר'&&!b.classList.contains('sure')){b.classList.add('sure');var t=b.textContent;b.textContent='בטוח? שוב';setTimeout(function(){if(b.isConnected){b.classList.remove('sure');b.textContent=t}},3000);return}
     setStatus(b.dataset.id,b.dataset.set,b)}});
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){go(b.dataset.go)}});
-  if(TAB==='meal'&&window.MEAL)MEAL.wire(app,esc,toast);
+  if(TAB==='meal'&&window.MEAL)MEAL.mount($('mealRoot'),{trips:TRIPOBJ,esc:esc,toast:toast,regs:function(L){
+    var g=regGroups().filter(function(x){return x.trip===L})[0]; if(!g) return [];
+    return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.name).toLowerCase(),name:r.name,veh:vehOf(r),pax:paxOf(r)}})}});
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
   if($('regQ')){$('regQ').oninput=function(){Q=this.value;applyQ()};applyQ()}
   if($('userQ')){$('userQ').oninput=function(){UQ=this.value;applyUQ()};applyUQ()}
@@ -327,7 +329,7 @@ window.addEventListener('popstate',function(e){
 });
 $('refresh').onclick=load;
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&Date.now()-D.at>60000)load()});
-if(window.TRIPAPI)TRIPAPI.load().then(function(l){if(l.length){NEXT=TRIPAPI.label(l[0]);LATER=l.slice(1,4).map(TRIPAPI.label);if(D)draw()}}).catch(function(){});
+if(window.TRIPAPI)TRIPAPI.load().then(function(l){TRIPOBJ=l.slice(0,4);if(l.length){NEXT=TRIPAPI.label(l[0]);LATER=l.slice(1,4).map(TRIPAPI.label)}if(D)draw()}).catch(function(){});
 AUTH.on(function(){load()});
 load();
 })();

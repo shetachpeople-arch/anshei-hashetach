@@ -127,6 +127,23 @@ input.f{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10
 .mbread{margin-bottom:6px}
 .mcost{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}.mcost div{background:#16241A;color:#fff;border-radius:10px;padding:8px;text-align:center}.mcost b{display:block;font-size:18px}.mcost span{font-size:12px;opacity:.8}
 .mprice{font-weight:400;color:var(--muted);font-size:12px;margin-inline-start:6px}
+.mtrip select{min-height:44px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;width:100%}.mtrip{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
+.mcnt{font-weight:400;color:var(--muted);font-size:13px;margin-inline-start:6px}
+.mveh{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #EEF0EA}
+.mveh .num{flex:none}.mvin{flex:1;min-width:0;display:flex;flex-direction:column}
+.mvin input{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;font-weight:700;width:100%;box-sizing:border-box}
+.mvin small{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvpax{flex:none;min-height:38px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;width:52px;text-align:center}
+.mvbtn{flex:none;display:flex;gap:2px}.mvbtn button{width:32px;height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;cursor:pointer}.mvbtn button:disabled{opacity:.3}
+.mvadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.mvadd button,.mreset{min-height:42px;padding:0 14px;border:1px dashed var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:700;cursor:pointer}
+.medit{float:left;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.mrow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #EEF0EA}.mrow span{flex:1;min-width:0;font-size:14px}
+.mrow input{width:62px;min-height:36px;border:1px solid var(--line);border-radius:8px;text-align:center;font:inherit}.mrow small{font-size:12px;color:var(--muted)}
+.mrow button{width:32px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+.madd{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.madd input{flex:1;min-width:70px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit}.madd button{min-height:38px;padding:0 14px;border:0;border-radius:8px;background:#16241A;color:#fff;font:inherit;font-weight:700}
+.mchg{color:var(--rust)}
+.mcard{white-space:pre-wrap;direction:rtl;font:inherit;font-size:14px;background:var(--paper);border-radius:10px;padding:12px;margin:0;max-height:420px;overflow:auto}
+.mshare{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}.mshare button{min-height:48px;border-radius:10px;font:inherit;font-weight:800;cursor:pointer;border:1px solid var(--line);background:#fff}.mshare .b-ok{border:0}
 </style>
 </head>
 <body>
@@ -150,8 +167,8 @@ input.f{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10
 <script src="auth.js?v=4"></script>
 <script src="trips.js"></script>
 <script src="calendar.js?v=8"></script>
-<script src="meal.js?v=3"></script>
-<script src="admin.js?v=16"></script>
+<script src="meal.js?v=4"></script>
+<script src="admin.js?v=17"></script>
 <script src="search.js"></script>
 </body>
 </html>
