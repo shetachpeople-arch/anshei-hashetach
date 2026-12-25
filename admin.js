@@ -66,12 +66,13 @@ function draw(){
   badge('pn',D.pending.length); badge('rn',newRegs().length); badge('un',newUsers().length);
   var h='<p class="upd">עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</p>';
   migrate();
-  if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+home();
+  if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+'<button type="button" class="mealbtn" data-go="meal"><span>🍳</span><b>תכנון ארוחת שטח</b><small>רשימת קניות וציוד לפי מספר המשתתפים</small></button>'+home();
   if(TAB==='pending') h+=pending();
   if(TAB==='ads') h+=ads();
   if(TAB==='regs') h+=lockCard()+laterCard()+regs();
   if(TAB==='users') h+=users();
   if(TAB==='prices') h+=pricesTab();
+  if(TAB==='meal'&&window.MEAL){MEAL.init(NEXT||'',NEXT?nextSummary():null);h+=MEAL.view(esc)}
   app.innerHTML=h; wire(); window.scrollTo(0,0);
 }
 function badge(id,n){var e=$(id);if(!e)return;e.textContent=n;e.hidden=!n}
@@ -268,6 +269,7 @@ function wire(){
     if(b.dataset.set!=='מאושר'&&!b.classList.contains('sure')){b.classList.add('sure');var t=b.textContent;b.textContent='בטוח? שוב';setTimeout(function(){if(b.isConnected){b.classList.remove('sure');b.textContent=t}},3000);return}
     setStatus(b.dataset.id,b.dataset.set,b)}});
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){go(b.dataset.go)}});
+  if(TAB==='meal'&&window.MEAL)MEAL.wire(app,esc,toast);
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
   if($('regQ')){$('regQ').oninput=function(){Q=this.value;applyQ()};applyQ()}
   if($('userQ')){$('userQ').oninput=function(){UQ=this.value;applyUQ()};applyUQ()}
@@ -315,7 +317,7 @@ function wire(){
 }
 [].forEach.call(tabs.querySelectorAll('button'),function(b){b.onclick=function(){go(b.dataset.t)}});
 // כפתור "אחורה" בטלפון: חוזר ללשונית הקודמת / סוגר חלון פתוח, ולא יוצא מלוח הניהול
-var TABS=['home','pending','ads','regs','users','prices'];
+var TABS=['home','pending','ads','regs','users','prices','meal'];
 function go(t){if(t===TAB)return;TAB=t;history.pushState({tab:t},'','#'+t);if(D)draw();window.scrollTo(0,0)}
 (function(){var h=location.hash.slice(1);if(TABS.indexOf(h)>=0)TAB=h;history.replaceState({tab:TAB},'',TAB==='home'?location.pathname:'#'+TAB)})();
 window.addEventListener('popstate',function(e){
