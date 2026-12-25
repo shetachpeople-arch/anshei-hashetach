@@ -257,6 +257,7 @@ function stage2(duties,total,PP,noFood){
   if(!noFood&&duties.length){
     o.push('','*'+M.ic+' '+M.name+': מי מביא מה*');
     duties.forEach(function(x){o.push('','*'+x.nm+'*');if(x.pay)o.push('💰 לא מביא כלום, משתתף בהוצאות');if(x.shopL.length){o.push('🛒 לקנות:');x.shopL.forEach(function(y){o.push('● '+y)})}if(x.gearL.length){o.push('🔧 להביא:');x.gearL.forEach(function(y){o.push('● '+y)})}});
+    o.push('','💰 *בסוף הטיול מתחלקים בסכום הכולל שווה בשווה, לפי מספר האנשים בכל כלי.* שמרו קבלות 🧾');
   }
   o.push('','_אנחנו קבוצת חברים ולא גוף רשמי. כל אחד נוהג באחריותו, עם כלי תקין, רישוי וביטוח בתוקף._');
   o.push('','נתראה בשטח! 🚙💨');
