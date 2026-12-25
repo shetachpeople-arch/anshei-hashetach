@@ -178,7 +178,7 @@ function render(){
   if(S.view==='cfg'){renderCfg();return}
   var h='<div class="card meal"><h2>🗺️ תכנון טיול וארוחה</h2>';
   h+='<button type="button" class="mcfgbtn" id="mCfg">⚙️ הגדרות קבועות לכל הטיולים</button>';
-  h+='<label class="mtrip">טיול<select id="mT">'+trips().map(function(t,i){var l=TRIPAPI.label(t);return '<option value="'+i+'"'+(l===S.trip?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select></label>';
+  h+='<label class="mtrip">טיול<select id="mT">'+TRIPAPI.tripOptions(trips(),trips().map(TRIPAPI.label).indexOf(S.trip),esc)+'</select></label>';
   h+='</div>';
   // שלב 2: פרטים שנשלחים רק לנרשמים
   var tt=tripObj(), TD=tdet(tt), noFood=TD.foodStop==='0';
@@ -214,7 +214,6 @@ function render(){
       return '<div class="mrow"><span>'+esc(x.n)+'</span><input type="number" step="0.5" min="0" inputmode="decimal" data-q="'+esc(x.n)+'" value="'+fmt(x.q)+'" aria-label="כמות"><small>'+esc(x.u)+'</small><input type="number" step="0.5" min="0" inputmode="decimal" data-c="'+esc(x.n)+'" value="'+fmt(x.cost)+'" aria-label="מחיר ליחידה"><small>₪</small><button type="button" data-rm="'+esc(x.n)+'" aria-label="הסרה">✕</button></div>'}).join('')}).join('');
     if(S.edit) h+='<div class="madd"><input id="naN" placeholder="פריט חדש"><input id="naQ" type="number" inputmode="decimal" placeholder="כמות"><input id="naU" placeholder="יחידה"><input id="naC" type="number" inputmode="decimal" placeholder="₪ ליח\'"><button type="button" id="naGo">הוספה</button></div>'+
       '<button type="button" class="mreset" id="mReset">ביטול השינויים של הטיול הזה</button><p class="m mhint">שינוי כאן הוא רק לטיול הזה, והכמות נשארת קבועה (לא משתנה לפי מספר האנשים). לשינוי לכל הטיולים: ⚙️ הגדרות קבועות למעלה.</p>';
-    h+='<div class="mshare"><button type="button" class="b-ok" id="mFoodWa">📤 שליחה לנרשמים בוואטסאפ</button><button type="button" id="mFoodCopy">העתקה</button></div><p class="m mhint">ההודעה כוללת נקודת מפגש, מסלול, שעות, סדר נסיעה ומי מביא מה (ראו למטה).</p>';
     h+='</div>';
     h+='<div class="card"><h2>🔧 ציוד <button type="button" class="medit" id="mEditG">'+(S.egear?'סיום עריכה':'עריכה')+'</button></h2>'+gear.map(function(g){
       if(!S.egear) return '<div class="row"><span>'+esc(g[0])+(g[2]?' <small class="mchg">✎</small>':'')+'</span><b>'+g[1]+'</b></div>';

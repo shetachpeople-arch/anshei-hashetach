@@ -7,7 +7,7 @@ var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-33';
+var VERSION = 'site-34';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
@@ -22,7 +22,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   try {
     if (p.action === 'listings') return json({ ok: true, items: listings() });
-    if (p.action === 'regInfo') return json({ ok: true, closed: closedTrips(), info: tripInfoMap() });
+    if (p.action === 'regInfo') return json({ ok: true, closed: closedTrips(), info: publicTripInfo() });
     if (p.action === 'prices') return json({ ok: true, prices: priceMap() });
     if (p.action === 'adImg') return json(adImage(p.id));
     if (p.action === 'approve' || p.action === 'reject') return adminPage(p);
@@ -470,11 +470,17 @@ function adminMeal(d) {
 var TRIP_FIELDS = { area: 100, foodStop: 2, foodText: 200, spring: 5, meet: 500, gather: 40, depart: 40, food: 200, back: 40, route: 500, gear: 300, level: 40, notes: 1500 };
 function tripInfoMap() {
   var all = PropertiesService.getScriptProperties().getProperties(), out = {};
-  var min = Utilities.formatDate(new Date(Date.now() - 3 * 864e5), 'Asia/Jerusalem', 'yyyy-MM-dd');
+  var min = Utilities.formatDate(new Date(Date.now() - 400 * 864e5), 'Asia/Jerusalem', 'yyyy-MM-dd'); // שנה אחורה, להיסטוריה
   Object.keys(all).forEach(function (k) {
     var m = k.match(/^TRIP_(\d{4}-\d{2}-\d{2})$/); if (!m || m[1] < min) return;
     try { out[m[1]] = JSON.parse(all[k]); } catch (e) {}
   });
+  return out;
+}
+// לציבור (דף הטיול): בלי נקודת מפגש מדויקת, מסלול ומקום עצירה. אלה נשלחים רק לנרשמים
+function publicTripInfo() {
+  var m = tripInfoMap(), out = {};
+  Object.keys(m).forEach(function (k) { var o = {}; Object.keys(m[k]).forEach(function (f) { if (['meet', 'route', 'food'].indexOf(f) < 0) o[f] = m[k][f]; }); out[k] = o; });
   return out;
 }
 function adminTrip(d) {

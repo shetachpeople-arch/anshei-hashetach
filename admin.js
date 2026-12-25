@@ -1,7 +1,7 @@
 // לוח ניהול: אישור מודעות, הרשמות, משתמשים וסטטיסטיקות. כל פעולה נבדקת בשרת מול חשבון המנהל.
 (function(){
 var ADMIN='shetachpeople@gmail.com', app=document.getElementById('app'), tabs=document.getElementById('tabs');
-var D=null, TAB='home', tripF=null, NEXT=null, LATER=[], TRIPOBJ=[], Q='', UQ='';
+var D=null, TAB='home', tripF=null, NEXT=null, LATER=[], TRIPOBJ=[], PASTOBJ=[], ALLTRIPS=[], Q='', UQ='';
 // מה כבר ראיתי: נשמר בטלפון, כדי לסמן "חדש" על הרשמות ומשתמשים שנוספו מאז
 var SEEN=(function(){try{return JSON.parse(localStorage.getItem('admSeen'))||null}catch(e){return null}})()||{regs:Date.now()-3*864e5,users:Date.now()-3*864e5};
 var PREV={regs:SEEN.regs,users:SEEN.users};
@@ -66,7 +66,11 @@ function draw(){
   badge('pn',D.pending.length); badge('rn',newRegs().length); badge('un',newUsers().length);
   var h='<p class="upd">עודכן '+D.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})+'</p>';
   migrate();
-  if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+'<button type="button" class="mealbtn" data-go="meal"><span>🗺️</span><b>תכנון טיול וארוחה</b><small>סדר כלים, ארוחה, ציוד ומי מביא מה</small></button><button type="button" class="mealbtn" data-go="tcard"><span>🎫</span><b>כרטיס טיול לקבוצה</b><small>מפגש, שעות, מסלול וקישור להרשמה</small></button><button type="button" class="mealbtn" data-go="settle"><span>💰</span><b>סגירת חשבון</b><small>כמה כל אחד הוציא ומי מעביר למי</small></button>'+home();
+  if(TAB==='home') h+=install()+inbox()+lockCard()+laterCard()+'<div class="card tsteps"><h2>🚙 ניהול טיול <small class="mcnt">לפי הסדר</small></h2>'+
+    '<button type="button" class="tstep" data-go="tcard"><i>1</i><span><b>כרטיס טיול לקבוצה</b><small>לפני ההרשמה: אזור, שעות וקישור להרשמה</small></span></button>'+
+    '<button type="button" class="tstep" data-go="meal"><i>2</i><span><b>תכנון טיול ורשימת אוכל</b><small>לנרשמים: סדר נסיעה, נקודת מפגש, מסלול ומי מביא מה</small></span></button>'+
+    '<button type="button" class="tstep" data-go="settle"><i>3</i><span><b>סגירת חשבון</b><small>אחרי הטיול: כמה כל אחד הוציא ומי מעביר למי</small></span></button>'+
+    '<p class="m mhint">בכל שלב אפשר לבחור גם טיולים קודמים, וכל מה ששמרת נשאר.</p></div>'+home();
   if(TAB==='pending') h+=pending();
   if(TAB==='ads') h+=ads();
   if(TAB==='regs') h+=lockCard()+laterCard()+regs();
@@ -75,7 +79,7 @@ function draw(){
   if(TAB==='meal') h+='<div id="mealRoot"></div>';
   if(TAB==='tcard') h+='<div id="tcRoot"></div>';
   if(TAB==='settle') h+='<div id="stRoot"></div>';
-  app.innerHTML=h; wire(); window.scrollTo(0,0);
+  var y=window.scrollY; app.innerHTML=h; wire(); window.scrollTo(0,y); // המיקום בדף נשמר ברענון (מעבר לשונית גולל למעלה בנפרד)
 }
 function badge(id,n){var e=$(id);if(!e)return;e.textContent=n;e.hidden=!n}
 // "לטיפול": כל מה שחדש או מחכה, במקום אחד
@@ -271,11 +275,11 @@ function wire(){
     if(b.dataset.set!=='מאושר'&&!b.classList.contains('sure')){b.classList.add('sure');var t=b.textContent;b.textContent='בטוח? שוב';setTimeout(function(){if(b.isConnected){b.classList.remove('sure');b.textContent=t}},3000);return}
     setStatus(b.dataset.id,b.dataset.set,b)}});
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){go(b.dataset.go)}});
-  if(TAB==='settle'&&window.SETTLE)SETTLE.mount($('stRoot'),{trips:TRIPOBJ,esc:esc,toast:toast,labels:function(){return regGroups().map(function(g){return g.trip})},regs:function(L){
+  if(TAB==='settle'&&window.SETTLE)SETTLE.mount($('stRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,labels:function(){return regGroups().map(function(g){return g.trip})},regs:function(L){
     var g=regGroups().filter(function(x){return x.trip===L})[0]; if(!g) return [];
     return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.name).toLowerCase(),name:r.name,pax:paxOf(r)}})}});
-  if(TAB==='tcard'&&window.TCARD)TCARD.mount($('tcRoot'),{trips:TRIPOBJ,esc:esc,toast:toast,closed:function(){return (D&&D.closed)||[]},info:tripInfo,save:saveTrip});
-  if(TAB==='meal'&&window.MEAL)MEAL.mount($('mealRoot'),{trips:TRIPOBJ,esc:esc,toast:toast,info:tripInfo,saveTrip:saveTrip,cfg:D&&D.mealCfg,saveCfg:function(c){return post({action:'adminMeal',idToken:AUTH.get().t,cfg:c}).then(function(j){if(D)D.mealCfg=j.cfg;return j.cfg})},regs:function(L){
+  if(TAB==='tcard'&&window.TCARD)TCARD.mount($('tcRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,closed:function(){return (D&&D.closed)||[]},info:tripInfo,save:saveTrip});
+  if(TAB==='meal'&&window.MEAL)MEAL.mount($('mealRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,info:tripInfo,saveTrip:saveTrip,cfg:D&&D.mealCfg,saveCfg:function(c){return post({action:'adminMeal',idToken:AUTH.get().t,cfg:c}).then(function(j){if(D)D.mealCfg=j.cfg;return j.cfg})},regs:function(L){
     var g=regGroups().filter(function(x){return x.trip===L})[0]; if(!g) return [];
     return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.name).toLowerCase(),name:r.name,veh:vehOf(r),pax:paxOf(r)}})}});
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
@@ -338,7 +342,8 @@ window.addEventListener('popstate',function(e){
 });
 $('refresh').onclick=load;
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&Date.now()-D.at>60000)load()});
-if(window.TRIPAPI)TRIPAPI.load().then(function(l){TRIPOBJ=l.slice(0,4);if(l.length){NEXT=TRIPAPI.label(l[0]);LATER=l.slice(1,4).map(TRIPAPI.label)}if(D)draw()}).catch(function(){});
+if(window.TRIPAPI)TRIPAPI.load().then(function(l){TRIPOBJ=l.slice(0,4);ALLTRIPS=TRIPOBJ.concat(PASTOBJ);if(l.length){NEXT=TRIPAPI.label(l[0]);LATER=l.slice(1,4).map(TRIPAPI.label)}if(D)draw()}).catch(function(){});
+if(window.TRIPAPI&&TRIPAPI.past)TRIPAPI.past(365).then(function(p){PASTOBJ=p;ALLTRIPS=TRIPOBJ.concat(PASTOBJ);if(D&&/meal|tcard|settle/.test(TAB))draw()});
 AUTH.on(function(){load()});
 load();
 })();

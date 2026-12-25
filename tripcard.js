@@ -34,8 +34,8 @@ function text(t,v){
 function render(){
   var C=S.ctx, esc=C.esc, T=C.trips, t=T[S.i];
   if(!t){S.root.innerHTML='<div class="card"><p class="empty">טוען את הטיולים מהיומן…</p></div>';return}
-  var L=TRIPAPI.label(t), open=TRIPAPI.isOpen(t,S.i,C.closed()), v=S.v;
-  var h='<div class="card meal"><h2>🎫 כרטיס טיול לקבוצה</h2><label class="mtrip">טיול<select id="tcT">'+T.map(function(x,i){return '<option value="'+i+'"'+(i===S.i?' selected':'')+'>'+esc(TRIPAPI.label(x))+'</option>'}).join('')+'</select></label>'+
+  var L=TRIPAPI.label(t), open=(t.end||t.date)<TRIPAPI.today()||TRIPAPI.isOpen(t,S.i,C.closed()), v=S.v;
+  var h='<div class="card meal"><h2>🎫 כרטיס טיול לקבוצה</h2><label class="mtrip">טיול<select id="tcT">'+TRIPAPI.tripOptions(T,S.i,esc)+'</select></label>'+
     (open?'':'<p class="m tcwarn">⚠️ ההרשמה לטיול הזה עוד סגורה. אפשר לפתוח אותה בדף הבית של הניהול לפני השליחה.</p>')+
     '<p class="m mhint"><b>שלב 1</b> · הודעה לקבוצה לפני ההרשמה: אזור כללי, שעות וקישור להרשמה. נקודת המפגש, המסלול והאוכל נשלחים לנרשמים בשלב 2, מ"תכנון טיול וארוחה". מה שתמלא כאן נשמר ומופיע גם בדף הטיול.</p></div>';
   h+='<div class="card tcf">'+F.map(function(f){var k=f[0],val=esc(v[k]||'');

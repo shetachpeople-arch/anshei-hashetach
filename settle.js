@@ -58,7 +58,7 @@ function render(){
   var C=S.ctx, esc=C.esc, T=S.list, t=T[S.i];
   if(!t){S.root.innerHTML='<div class="card"><p class="empty">טוען את הטיולים מהיומן…</p></div>';return}
   var c=calc(), R=S.st.rows;
-  var h='<div class="card meal"><h2>💰 סגירת חשבון</h2><label class="mtrip">טיול<select id="stT">'+T.map(function(x,i){return '<option value="'+i+'"'+(i===S.i?' selected':'')+'>'+esc(x.L)+'</option>'}).join('')+'</select></label>'+
+  var h='<div class="card meal"><h2>💰 סגירת חשבון</h2><label class="mtrip">טיול<select id="stT">'+(function(){var td=TRIPAPI.today(),up='',pa='';T.forEach(function(x,i){var o='<option value="'+i+'"'+(i===S.i?' selected':'')+'>'+esc(x.L)+'</option>';if(x.date&&x.date>=td)up+=o;else pa+=o});return (pa?'<optgroup label="טיולים קודמים">'+pa+'</optgroup>':'')+(up?'<optgroup label="טיולים קרובים">'+up+'</optgroup>':'')})()+'</select></label>'+
     '<p class="m mhint">לכל כלי: כמה הוציא בפועל וכמה אנשים הגיעו. הכלים נלקחים מסדר הנסיעה בתכנון הטיול.</p></div>';
   h+='<div class="card">'+(R.length?'':'<p class="m mhint">אין כלים לטיול הזה. אפשר להוסיף ידנית.</p>')+R.map(function(r,i){
     return '<div class="strow'+(r.absent?' stoff':'')+'"><div class="sthead"><input class="stname" data-i="'+i+'" value="'+esc(r.name)+'" placeholder="שם"><label class="stabs"><input type="checkbox" data-abs="'+i+'"'+(r.absent?' checked':'')+'> לא הגיע</label></div>'+

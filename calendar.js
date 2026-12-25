@@ -4,19 +4,32 @@ var CAL_ID='43b6922b3142289d04784d35bae7a6c19e2e2d8642f1fad292868012fda7ccca@gro
 function todayK(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})}
 function label(t){var a=short(t.date);if(t.end&&t.end!==t.date)a=(t.date.slice(0,4)===t.end.slice(0,4)?a.slice(0,5):a)+'–'+short(t.end);return t.name+' · '+a}
 function upcoming(trips){var today=todayK();return trips.filter(function(t){return (t.end||t.date)>=today}).sort(function(a,b){return a.date<b.date?-1:1})}
+function mapEv(e){
+  function day(x){return new Date(x).toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})}
+  var s=e.start.date||day(e.start.dateTime), end=s;
+  // באירוע של יום שלם תאריך הסיום ביומן הוא היום שאחרי
+  if(e.end&&e.end.date){var d=new Date(e.end.date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()-1); end=d.toISOString().slice(0,10)}
+  else if(e.end&&e.end.dateTime) end=day(new Date(e.end.dateTime).getTime()-1);
+  return {ts:e.start.dateTime?new Date(e.start.dateTime).getTime():0,end:end,date:s,name:e.summary||'טיול',place:e.location||'',desc:e.description||''}}
+// טיולים שכבר היו (להיסטוריה בלוח הניהול), החדש קודם
+function loadPast(days){
+  if(!CALENDAR_KEY) return Promise.resolve([]);
+  var from=new Date(Date.now()-(days||365)*864e5).toISOString(), today=todayK();
+  return fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(CAL_ID)+'/events?singleEvents=true&orderBy=startTime&maxResults=100&timeMin='+from+'&timeMax='+new Date().toISOString()+'&key='+CALENDAR_KEY+'&_='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return (j.items||[]).filter(function(e){return e.start}).map(mapEv).filter(function(t){return (t.end||t.date)<today}).sort(function(a,b){return a.date<b.date?1:-1})})
+    .catch(function(){return []});
+}
+// אפשרויות לבחירת טיול: קרובים ואחר כך טיולים קודמים
+function tripOptions(list,sel,esc){var today=todayK(),up='',past='';
+  list.forEach(function(t,i){var o='<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(label(t))+'</option>';if((t.end||t.date)>=today)up+=o;else past+=o});
+  return (up?'<optgroup label="טיולים קרובים">'+up+'</optgroup>':'')+(past?'<optgroup label="טיולים קודמים">'+past+'</optgroup>':'')}
 // טעינת הטיולים מהיומן (ואם נכשל, מהרשימה הידנית)
 function loadTrips(cal,dbg){
   if(!CALENDAR_KEY) return Promise.resolve(upcoming(TRIPS));
   return fetch('https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(cal)+'/events?singleEvents=true&orderBy=startTime&maxResults=20&timeMin='+new Date().toISOString()+'&key='+CALENDAR_KEY+'&_='+Date.now(),{cache:'no-store'})
   .then(function(r){if(!r.ok) throw 0; return r.json()}).then(function(j){
     if(dbg) dbg(j);
-    return upcoming((j.items||[]).filter(function(e){return e.start}).map(function(e){
-      function day(x){return new Date(x).toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})}
-      var s=e.start.date||day(e.start.dateTime), end=s;
-      // באירוע של יום שלם תאריך הסיום ביומן הוא היום שאחרי
-      if(e.end&&e.end.date){var d=new Date(e.end.date+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()-1); end=d.toISOString().slice(0,10)}
-      else if(e.end&&e.end.dateTime) end=day(new Date(e.end.dateTime).getTime()-1);
-      return {ts:e.start.dateTime?new Date(e.start.dateTime).getTime():0,end:end,date:s,name:e.summary||'טיול',place:e.location||'',desc:e.description||''}}));
+    return upcoming((j.items||[]).filter(function(e){return e.start}).map(mapEv));
   }).catch(function(){ if(TRIPS.length) return upcoming(TRIPS); throw 0 });
 }
 
@@ -58,7 +71,7 @@ var FOOD_YES='נעשה עצירה להכנת ארוחת שטח שנביא מרא
 function foodStopText(v){return v.foodStop==='0'?FOOD_NO:((v.foodText||'').trim()||FOOD_YES)}
 // אזור כללי לפרסום לפני ההרשמה (בלי נקודת מפגש מדויקת)
 function areaOf(t,v){if(v&&v.area)return v.area;var p=t&&t.place?t.place.replace(/,\s*ישראל$/,'').trim():'';return p?(/^אזור/.test(p)?p:'אזור '+p):''}
-window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},label:label,closed:closedList,info:infoMap,foodStopText:foodStopText,areaOf:areaOf,FOOD_YES:FOOD_YES,FOOD_NO:FOOD_NO,meetParts:meetParts,gearText:gearText,regionText:regionText,GEAR_DEF:GEAR_DEF,FUEL:FUEL,SPRING_GEAR:SPRING_GEAR,isOpen:isOpen,OPENP:OPENP,today:todayK};
+window.TRIPAPI={load:function(){return loadTrips(CAL_ID)},past:loadPast,tripOptions:tripOptions,label:label,closed:closedList,info:infoMap,foodStopText:foodStopText,areaOf:areaOf,FOOD_YES:FOOD_YES,FOOD_NO:FOOD_NO,meetParts:meetParts,gearText:gearText,regionText:regionText,GEAR_DEF:GEAR_DEF,FUEL:FUEL,SPRING_GEAR:SPRING_GEAR,isOpen:isOpen,OPENP:OPENP,today:todayK};
 
 // בדף ההרשמה: רק הטיול הקרוב, בלי אפשרות לשנות
 var field=document.getElementById('d');
