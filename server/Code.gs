@@ -7,7 +7,7 @@ var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-29';
+var VERSION = 'site-30';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
@@ -53,6 +53,7 @@ function doPost(e) {
       case 'adminReg': return json(adminReg(d));
       case 'adminLock': return json(adminLock(d));
       case 'adminPrice': return json(adminPrice(d));
+      case 'adminMeal': return json(adminMeal(d));
       case 'adminFlag': return json(adminFlag(d));
       case 'approve': case 'reject': return json(adminAct(d.action, d.id, d.k));
     }
@@ -443,6 +444,27 @@ function adminPrice(d) {
   return { ok: true, prices: m };
 }
 
+/* ---------- הגדרות קבועות לתכנון ארוחת שטח (לכל הטיולים) ---------- */
+// נשמר במאפייני הסקריפט, מחולק לחלקים בגלל מגבלת הגודל לערך
+function mealCfg() {
+  var pr = PropertiesService.getScriptProperties(), n = Number(pr.getProperty('MEAL_CFG_N') || 0), s = '';
+  for (var i = 0; i < n; i++) s += pr.getProperty('MEAL_CFG_' + i) || '';
+  try { return s ? JSON.parse(s) : null; } catch (e) { return null; }
+}
+function adminMeal(d) {
+  if (verifyUser(d.idToken) !== TO) throw new Error('למנהל בלבד');
+  if (d.cfg !== undefined) {
+    var pr = PropertiesService.getScriptProperties(), old = Number(pr.getProperty('MEAL_CFG_N') || 0);
+    var s = d.cfg ? JSON.stringify(d.cfg) : '';
+    if (s.length > 60000) throw new Error('ההגדרות גדולות מדי');
+    var parts = []; for (var i = 0; i < s.length; i += 3000) parts.push(s.slice(i, i + 3000));
+    var o = { MEAL_CFG_N: String(parts.length) }; parts.forEach(function (x, i) { o['MEAL_CFG_' + i] = x; });
+    pr.setProperties(o);
+    for (var j = parts.length; j < old; j++) pr.deleteProperty('MEAL_CFG_' + j);
+  }
+  return { ok: true, cfg: mealCfg() };
+}
+
 /* ---------- נעילת הרשמה לטיול (כשהשיירה מלאה) ---------- */
 function closedTrips() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('CLOSED_TRIPS') || '[]'); } catch (e) { return []; }
@@ -623,7 +645,7 @@ function adminData(d) {
     var f = function (x) { return x instanceof Date ? Utilities.formatDate(x, 'Asia/Jerusalem', 'dd.MM.yy') : String(x || ''); };
     return { email: String(r[0]), name: String(r[1] || ''), first: f(r[2]), ft: r[2] instanceof Date ? r[2].getTime() : 0, last: f(r[3]), lt: r[3] instanceof Date ? r[3].getTime() : 0, days: Number(r[4]) || 1 };
   }).sort(function (a, b) { return b.lt - a.lt; });
-  st.pending = pending.reverse(); st.live = live.reverse(); st.regList = regs; st.userList = users; st.closed = closedTrips(); st.flags = flagList(); st.dupOk = true;
+  st.pending = pending.reverse(); st.live = live.reverse(); st.regList = regs; st.userList = users; st.closed = closedTrips(); st.mealCfg = mealCfg(); st.flags = flagList(); st.dupOk = true;
   return st;
 }
 function adminSet(d) {

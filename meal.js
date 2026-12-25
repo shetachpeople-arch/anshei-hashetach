@@ -72,8 +72,19 @@ var MENUS={
       'בסוף: לתת לשמן להתקרר לגמרי לפני שמחזירים לבקבוק. לא שופכים בשטח.']}
 };
 var LBL={schnitzel:'שניצל',shawarma:'שווארמה'};
+// הגדרות קבועות לכל הטיולים: נשמרות בשרת (ועותק בטלפון). בלי הגדרות: הרשימות שלמעלה
+var CFG=null;
+function cfg(){return CFG||{}}
+function setN(){return +cfg().set||6}
+function stationN(){return +cfg().station||10}
+function assumeN(){return +cfg().assume||2}
+function itemsOf(k){var m=cfg().menus;return m&&m[k]&&m[k].length?m[k]:(k==='common'?COMMON:MENUS[k].items)}
+function planOf(k){var m=cfg().plan;return m&&m[k]&&m[k].length?m[k]:MENUS[k].plan}
+function gearCfg(){var g=cfg().gear||{};return {rm:g.rm||[],ov:g.ov||{},add:g.add||[]}}
+function localCfg(){try{return JSON.parse(localStorage.getItem('mealCfg'))||null}catch(e){return null}}
+function keepLocal(c){try{localStorage.setItem('mealCfg',JSON.stringify(c))}catch(e){}}
 function fmt(x){return (Math.round(x*100)/100).toString()}
-function qty(it,P){var raw=it.b==='t'?it.q:it.b==='s6'?it.q*Math.ceil(P/6):it.q*P/it.per;return Math.max(it.r,Math.ceil(raw/it.r-1e-9)*it.r)}
+function qty(it,P){var raw=it.b==='t'?it.q:it.b==='s6'?it.q*Math.ceil(P/setN()):it.q*P/it.per;return Math.max(it.r,Math.ceil(raw/it.r-1e-9)*it.r)}
 function qtxt(x){var t=fmt(x.q)+' '+x.u;if(x.n==='בירות'&&x.q>=6)t+=' ('+fmt(x.q/6)+' שישיות)';if(x.n==='פיתות'&&x.q>=10)t+=' ('+fmt(Math.ceil(x.q/10))+' שקיות)';return t}
 function money(x){return '₪'+Math.round(x).toLocaleString('he-IL')}
 function baseGear(M,P,B){return [['גזיות / כיריים',B],['מחבתות גדולות או פלנצ\'ות',B],['בלוני גז מלאים (אחד לכל גזייה + רזרבי)',B+1]].concat(M.gear(P,B),[['צידניות עם קרח',Math.max(1,Math.ceil(P/15))],['קרש חיתוך וסכין',2]])}
@@ -107,16 +118,17 @@ function sync(){
 }
 function ed(){var e=S.plan.ed[S.plan.menu];if(!e)e=S.plan.ed[S.plan.menu]={ov:{},rm:[],add:[]};return e}
 // אנשים בכלי: לפי ההרשמה. מי שלא ציין: מה שבחרת ידנית, ואם לא בחרת, מחושב כ-2
-var ASSUME=2;
-function paxOf(v){return +v.pax||+v.paxOv||ASSUME}
+function paxOf(v){return +v.pax||+v.paxOv||assumeN()}
 function unknown(){return S.plan.list.filter(function(v){return !(+v.pax)&&!(+v.paxOv)}).length}
 function people(){return S.plan.list.reduce(function(a,v){return a+paxOf(v)},0)}
 function shopping(P){var M=MENUS[S.plan.menu],E=ed(),out=[];
-  M.items.concat(COMMON).forEach(function(it){if(E.rm.indexOf(it.n)>=0)return;var o=E.ov[it.n]||{};out.push({n:it.n,c:it.c,u:it.u,q:o.q!=null?o.q:qty(it,P),cost:o.cost!=null?o.cost:it.cost,edited:o.q!=null||o.cost!=null})});
+  itemsOf(S.plan.menu).concat(itemsOf('common')).forEach(function(it){if(E.rm.indexOf(it.n)>=0)return;var o=E.ov[it.n]||{};out.push({n:it.n,c:it.c,u:it.u,q:o.q!=null?o.q:qty(it,P),cost:o.cost!=null?o.cost:it.cost,edited:o.q!=null||o.cost!=null})});
   E.add.forEach(function(a){out.push({n:a.n,c:'נוספו',u:a.u||'יח\'',q:+a.q||0,cost:+a.cost||0,added:true})});
   return out}
 function gearList(P,B){var M=MENUS[S.plan.menu],G=S.plan.gear,out=[];
-  baseGear(M,P,B).forEach(function(g){if(G.rm.indexOf(g[0])>=0)return;out.push([g[0],G.ov[g[0]]!=null?G.ov[g[0]]:g[1],G.ov[g[0]]!=null])});
+  var C=gearCfg();
+  baseGear(M,P,B).forEach(function(g){if(C.rm.indexOf(g[0])>=0||G.rm.indexOf(g[0])>=0)return;var q=C.ov[g[0]]!=null?C.ov[g[0]]:g[1];out.push([g[0],G.ov[g[0]]!=null?G.ov[g[0]]:q,G.ov[g[0]]!=null])});
+  C.add.forEach(function(a){if(G.rm.indexOf(a.n)>=0)return;out.push([a.n,G.ov[a.n]!=null?G.ov[a.n]:(+a.q||1),G.ov[a.n]!=null])});
   G.add.forEach(function(a){out.push([a.n,+a.q||1,true,true])});return out}
 // חלוקת הציוד לפי סדר הנסיעה: עמדות בישול שלמות לכלים הראשונים, שאר הציוד מתחלק בין הבאים
 var STATION=/^(גזיות|מחבתות|בלוני גז|מלקחיים|מרית)/;
@@ -145,13 +157,15 @@ function who(sp,shp){
   return out;
 }
 function render(){
-  var esc=S.ctx.esc, P=S.plan, L=P.list, PP=Math.max(1,people()), V=L.length, B=Math.max(1,Math.ceil(PP/10)), M=MENUS[P.menu];
+  var esc=S.ctx.esc, P=S.plan, L=P.list, PP=Math.max(1,people()), V=L.length, B=Math.max(1,Math.ceil(PP/stationN())), M=MENUS[P.menu];
+  if(S.view==='cfg'){renderCfg();return}
   var h='<div class="card meal"><h2>🗺️ תכנון טיול וארוחה</h2>';
+  h+='<button type="button" class="mcfgbtn" id="mCfg">⚙️ הגדרות קבועות לכל הטיולים</button>';
   h+='<label class="mtrip">טיול<select id="mT">'+trips().map(function(t,i){var l=TRIPAPI.label(t);return '<option value="'+i+'"'+(l===S.trip?' selected':'')+'>'+esc(l)+'</option>'}).join('')+'</select></label></div>';
   // כלים
   var unk=unknown();
   h+='<div class="card"><h2>🚙 כלים לפי סדר נסיעה <small class="mcnt">'+V+' כלים · '+people()+' אנשים</small></h2>'+
-    (unk?'<p class="m mhint">'+(unk===1?'כלי אחד לא ציין':unk+' כלים לא ציינו')+' כמה מגיעים (מסומן ?). בחישוב נספרים '+ASSUME+' בכלי. אפשר לבחור מספר ידנית.</p>':'');
+    (unk?'<p class="m mhint">'+(unk===1?'כלי אחד לא ציין':unk+' כלים לא ציינו')+' כמה מגיעים (מסומן ?). בחישוב נספרים '+assumeN()+' בכלי. אפשר לבחור מספר ידנית.</p>':'');
   if(!V) h+='<p class="m mhint">עדיין אין נרשמים לטיול הזה. אפשר להוסיף כלים ידנית.</p>';
   h+=L.map(function(v,i){return '<div class="mveh" data-i="'+i+'"><i class="num">'+(i+1)+'</i><div class="mvin"><input class="mvname" data-i="'+i+'" value="'+esc(v.name||'')+'" placeholder="שם הנהג"><small>'+esc(v.veh||(v.src==='manual'?'נוסף ידנית':''))+'</small></div>'+
     (v.src==='reg'&&+v.pax?'<span class="mvpax mvsync" title="לפי ההרשמה">'+v.pax+'</span>':
@@ -172,14 +186,14 @@ function render(){
       if(!S.edit) return '<div class="row"><span>'+esc(x.n)+(x.edited||x.added?' <small class="mchg">✎</small>':'')+'</span><b>'+esc(qtxt(x))+' <small class="mprice">'+money(x.q*x.cost)+'</small></b></div>';
       return '<div class="mrow"><span>'+esc(x.n)+'</span><input type="number" step="0.5" min="0" inputmode="decimal" data-q="'+esc(x.n)+'" value="'+fmt(x.q)+'" aria-label="כמות"><small>'+esc(x.u)+'</small><input type="number" step="0.5" min="0" inputmode="decimal" data-c="'+esc(x.n)+'" value="'+fmt(x.cost)+'" aria-label="מחיר ליחידה"><small>₪</small><button type="button" data-rm="'+esc(x.n)+'" aria-label="הסרה">✕</button></div>'}).join('')}).join('');
     if(S.edit) h+='<div class="madd"><input id="naN" placeholder="פריט חדש"><input id="naQ" type="number" inputmode="decimal" placeholder="כמות"><input id="naU" placeholder="יחידה"><input id="naC" type="number" inputmode="decimal" placeholder="₪ ליח\'"><button type="button" id="naGo">הוספה</button></div>'+
-      '<button type="button" class="mreset" id="mReset">החזרת הרשימה למקור</button><p class="m mhint">כמות שמשנים כאן נשארת קבועה לטיול הזה (לא משתנה לפי מספר האנשים).</p>';
+      '<button type="button" class="mreset" id="mReset">ביטול השינויים של הטיול הזה</button><p class="m mhint">שינוי כאן הוא רק לטיול הזה, והכמות נשארת קבועה (לא משתנה לפי מספר האנשים). לשינוי לכל הטיולים: ⚙️ הגדרות קבועות למעלה.</p>';
     h+='</div>';
     h+='<div class="card"><h2>🔧 ציוד <button type="button" class="medit" id="mEditG">'+(S.egear?'סיום עריכה':'עריכה')+'</button></h2>'+gear.map(function(g){
       if(!S.egear) return '<div class="row"><span>'+esc(g[0])+(g[2]?' <small class="mchg">✎</small>':'')+'</span><b>'+g[1]+'</b></div>';
       return '<div class="mrow"><span>'+esc(g[0])+'</span><input type="number" min="0" inputmode="numeric" data-gq="'+esc(g[0])+'" value="'+g[1]+'" aria-label="כמות"><button type="button" data-grm="'+esc(g[0])+'" aria-label="הסרה">✕</button></div>'}).join('')+
-      (S.egear?'<div class="madd"><input id="ngN" placeholder="ציוד נוסף"><input id="ngQ" type="number" inputmode="numeric" placeholder="כמה"><button type="button" id="ngGo">הוספה</button></div><button type="button" class="mreset" id="mResetG">החזרת הציוד למקור</button>':'')+'</div>';
+      (S.egear?'<div class="madd"><input id="ngN" placeholder="ציוד נוסף"><input id="ngQ" type="number" inputmode="numeric" placeholder="כמה"><button type="button" id="ngGo">הוספה</button></div><button type="button" class="mreset" id="mResetG">ביטול השינויים בציוד לטיול הזה</button>':'')+'</div>';
     h+='<div class="card"><h2>🧰 מי מביא מה</h2>'+duties.map(function(d){return '<div class="mduty"><b>'+esc(d.who)+'</b>'+(d.shop?'<p>🛒 '+esc(d.shop)+' <small class="mprice">(בערך '+money(d.sum)+')</small></p>':'')+(d.gear?'<p>🔧 '+esc(d.gear)+'</p>':'')+'</div>'}).join('')+'</div>';
-    h+='<div class="card"><h2>📋 תוכנית עבודה</h2><ol class="mplan">'+M.plan.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol></div>';
+    h+='<div class="card"><h2>📋 תוכנית עבודה</h2><ol class="mplan">'+planOf(P.menu).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ol></div>';
     var txt=card(items,total,PP,duties);
     h+='<div class="card"><h2>🎫 כרטיס טיול לקבוצה</h2><pre class="mcard">'+esc(txt)+'</pre>'+
       '<div class="mshare"><button type="button" class="b-ok" id="mWa">שליחה לוואטסאפ</button><button type="button" id="mCopy">העתקה</button></div></div>';
@@ -208,6 +222,7 @@ function wire(){
   var R=S.root, P=S.plan, esc=S.ctx.esc, toast=S.ctx.toast;
   function q(s){return R.querySelector(s)} function all(s,f){[].forEach.call(R.querySelectorAll(s),f)}
   function done(){savePlan();render()}
+  if(q('#mCfg')) q('#mCfg').onclick=function(){draftInit();S.view='cfg';S.tab=S.plan.menu;render();window.scrollTo(0,0)};
   var t=q('#mT'); if(t) t.onchange=function(){var x=trips()[+t.value]; if(x) open(TRIPAPI.label(x))};
   all('.mvname',function(e){e.onchange=function(){P.list[+e.dataset.i].name=e.value.trim();done()}});
   all('select.mvpax',function(e){e.onchange=function(){var v=P.list[+e.dataset.i];if(v.src==='reg')v.paxOv=+e.value;else v.pax=+e.value;done()}});
@@ -233,6 +248,74 @@ function wire(){
   if(q('#mCopy')) q('#mCopy').onclick=function(){var x=S.text;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(x):Promise.reject()).then(function(){toast('✓ הועתק. אפשר להדביק בקבוצה')}).catch(function(){window.prompt('העתיקו:',x)})};
   if(q('#mWa')) q('#mWa').onclick=function(){var x=S.text;if(navigator.share){navigator.share({text:x}).catch(function(){});return}window.open('https://wa.me/?text='+encodeURIComponent(x),'_blank','noopener')};
 }
+// ---------- מסך הגדרות קבועות ----------
+var TABS=[['shawarma','🌯 שווארמה'],['schnitzel','🍗 שניצל'],['common','🍺 שתייה ומאפים'],['gear','🔧 ציוד'],['gen','⚙️ כללי']];
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function draftInit(){var c=cfg();S.draft={set:setN(),station:stationN(),assume:assumeN(),menus:{},plan:{},gear:clone(gearCfg())};
+  ['shawarma','schnitzel','common'].forEach(function(k){S.draft.menus[k]=clone(itemsOf(k))});
+  Object.keys(MENUS).forEach(function(k){S.draft.plan[k]=planOf(k).slice()});S.dirty=false}
+function exP(){var n=S.plan&&S.plan.list.length?people():0;return n||12}
+function renderCfg(){
+  var esc=S.ctx.esc, D=S.draft, T=S.tab||'shawarma', EP=exP();
+  var h='<div class="card meal"><h2>⚙️ הגדרות קבועות <small class="mcnt">לכל הטיולים</small></h2><p class="m mhint">מה שמשנים כאן נשמר לתמיד, ומשפיע על כל טיול. שינוי לטיול אחד בלבד עושים במסך התכנון.</p>'+
+    '<div class="cftabs">'+TABS.map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-pressed="'+(t[0]===T)+'">'+t[1]+'</button>'}).join('')+'</div></div>';
+  if(MENUS[T]||T==='common'){
+    var L=D.menus[T], cats={};itemsOf('shawarma').concat(itemsOf('schnitzel'),itemsOf('common'),L).forEach(function(x){cats[x.c]=1});
+    h+='<div class="card"><p class="m mhint">דוגמה לחישוב: '+EP+' אנשים</p><datalist id="cfCats">'+Object.keys(cats).map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist>';
+    h+=L.map(function(x,i){var Q=qty(x,EP);return '<div class="cfi" data-i="'+i+'">'+
+      '<div class="cfh"><input data-f="n" value="'+esc(x.n)+'" aria-label="שם הפריט"><button type="button" data-x="'+i+'" aria-label="מחיקה">✕</button></div>'+
+      '<div class="cfgrid">'+
+        '<label>כמות<input data-f="q" type="number" step="any" min="0" inputmode="decimal" value="'+fmt(x.q)+'"></label>'+
+        '<label>יחידה<input data-f="u" value="'+esc(x.u)+'"></label>'+
+        '<label>חישוב<select data-f="b"><option value="p"'+(x.b==='p'?' selected':'')+'>לכל X אנשים</option><option value="s6"'+(x.b==='s6'?' selected':'')+'>לכל סט ('+D.set+')</option><option value="t"'+(x.b==='t'?' selected':'')+'>קבוע לטיול</option></select></label>'+
+        (x.b==='p'?'<label>X אנשים<input data-f="per" type="number" step="any" min="0.1" inputmode="decimal" value="'+fmt(x.per||1)+'"></label>':'<span></span>')+
+        '<label>עיגול למעלה ל-<input data-f="r" type="number" step="any" min="0.1" inputmode="decimal" value="'+fmt(x.r)+'"></label>'+
+        '<label>₪ ליחידה<input data-f="cost" type="number" step="any" min="0" inputmode="decimal" value="'+fmt(x.cost)+'"></label>'+
+        '<label class="cfwide">קטגוריה (מי קונה מה מתחלק לפיה)<input data-f="c" list="cfCats" value="'+esc(x.c)+'"></label>'+
+      '</div><small class="cfprev">'+EP+' אנשים ← '+esc(qtxt({n:x.n,q:Q,u:x.u}))+' · '+money(Q*x.cost)+'</small></div>'}).join('');
+    h+='<button type="button" class="madd1" id="cfAdd">+ פריט חדש</button>';
+    if(MENUS[T]) h+='<h3 class="mcat">📋 תוכנית עבודה (שורה לכל שלב)</h3><textarea class="cfplan" id="cfPlan" rows="7">'+esc(D.plan[T].join('\n'))+'</textarea>';
+    h+='<button type="button" class="mreset" id="cfDef">החזרת '+(T==='common'?'שתייה ומאפים':MENUS[T].name)+' לברירת המחדל</button></div>';
+  } else if(T==='gear'){
+    var names=[],seen={};Object.keys(MENUS).forEach(function(k){baseGear(MENUS[k],EP,Math.max(1,Math.ceil(EP/D.station))).forEach(function(g){if(!seen[g[0]]){seen[g[0]]={q:g[1],m:[]};names.push(g[0])}seen[g[0]].m.push(LBL[k])})});
+    h+='<div class="card"><p class="m mhint">ריק = כמות אוטומטית לפי מספר האנשים. מספר = כמות קבועה בכל טיול.</p>'+names.map(function(n){var on=D.gear.rm.indexOf(n)<0,o=D.gear.ov[n];
+      return '<div class="cfgear"><label class="cfchk"><input type="checkbox" data-gon="'+esc(n)+'"'+(on?' checked':'')+'> '+esc(n)+(seen[n].m.length<2?' <small class="mprice">('+seen[n].m[0]+')</small>':'')+'</label><input type="number" min="0" inputmode="numeric" data-gfix="'+esc(n)+'" value="'+(o!=null?o:'')+'" placeholder="אוטו\' ('+seen[n].q+')"'+(on?'':' disabled')+' aria-label="כמות"></div>'}).join('')+
+      D.gear.add.map(function(a,i){return '<div class="cfgear"><span class="cfchk">'+esc(a.n)+'</span><input type="number" min="0" inputmode="numeric" data-gaq="'+i+'" value="'+(+a.q||1)+'" aria-label="כמות"><button type="button" data-gax="'+i+'" aria-label="מחיקה">✕</button></div>'}).join('')+
+      '<div class="madd"><input id="cgN" placeholder="ציוד נוסף לכל טיול"><input id="cgQ" type="number" inputmode="numeric" placeholder="כמה"><button type="button" id="cgGo">הוספה</button></div></div>';
+  } else {
+    h+='<div class="card"><label class="cfnum">כמה אנשים בסט<input type="number" min="1" inputmode="numeric" data-g="set" value="'+D.set+'"></label>'+
+      '<label class="cfnum">כמה אנשים לכל עמדת בישול<input type="number" min="1" inputmode="numeric" data-g="station" value="'+D.station+'"></label>'+
+      '<label class="cfnum">כמה לספור בכלי שלא ציין כמה מגיעים<input type="number" min="1" max="5" inputmode="numeric" data-g="assume" value="'+D.assume+'"></label></div>';
+  }
+  h+='<div class="cfbar"><button type="button" class="b-ok" id="cfSave">'+(S.dirty?'💾 שמירה לכל הטיולים':'✓ שמור')+'</button><button type="button" id="cfBack">'+(S.dirty?'ביטול':'חזרה לתכנון')+'</button></div>';
+  S.root.innerHTML=h; wireCfg();
+}
+function wireCfg(){
+  var R=S.root, D=S.draft, T=S.tab;
+  function q(s){return R.querySelector(s)} function all(s,f){[].forEach.call(R.querySelectorAll(s),f)}
+  function ch(){S.dirty=true;renderCfg()}
+  var num=function(v,min){v=parseFloat(v);return isNaN(v)?min:Math.max(min,v)};
+  all('[data-tab]',function(b){b.onclick=function(){S.tab=b.dataset.tab;renderCfg()}});
+  all('.cfi [data-f]',function(e){e.onchange=function(){var x=D.menus[T][+e.closest('.cfi').dataset.i],f=e.dataset.f,v=e.value;
+    if(f==='q'||f==='cost')v=num(v,0);else if(f==='per'||f==='r')v=num(v,0.1)||1;else v=v.trim();
+    if(f==='n'&&!v)return renderCfg();x[f]=v;if(f==='b'&&!x.per)x.per=1;ch()}});
+  all('[data-x]',function(b){b.onclick=function(){var x=D.menus[T][+b.dataset.x];if(!window.confirm('למחוק את "'+x.n+'" מהרשימה הקבועה?'))return;D.menus[T].splice(+b.dataset.x,1);ch()}});
+  if(q('#cfAdd')) q('#cfAdd').onclick=function(){D.menus[T].push(I('פריט חדש',1,'p',1,1,'יח\'',T==='common'?'שתייה':'סופר',0));ch();var n=R.querySelectorAll('.cfi [data-f=n]');n=n[n.length-1];if(n){n.focus();n.select()}};
+  if(q('#cfPlan')) q('#cfPlan').onchange=function(){D.plan[T]=this.value.split('\n').map(function(x){return x.trim()}).filter(Boolean);S.dirty=true;renderCfg()};
+  if(q('#cfDef')) q('#cfDef').onclick=function(){if(!window.confirm('להחזיר את הרשימה הזו לברירת המחדל? השינויים הקבועים שעשית בה יימחקו'))return;D.menus[T]=clone(T==='common'?COMMON:MENUS[T].items);if(MENUS[T])D.plan[T]=MENUS[T].plan.slice();ch()};
+  all('[data-gon]',function(e){e.onchange=function(){var n=e.dataset.gon;D.gear.rm=D.gear.rm.filter(function(x){return x!==n});if(!e.checked)D.gear.rm.push(n);ch()}});
+  all('[data-gfix]',function(e){e.onchange=function(){var n=e.dataset.gfix;if(e.value==='')delete D.gear.ov[n];else D.gear.ov[n]=Math.max(0,parseInt(e.value,10)||0);ch()}});
+  all('[data-gaq]',function(e){e.onchange=function(){D.gear.add[+e.dataset.gaq].q=Math.max(0,parseInt(e.value,10)||0);ch()}});
+  all('[data-gax]',function(b){b.onclick=function(){D.gear.add.splice(+b.dataset.gax,1);ch()}});
+  if(q('#cgGo')) q('#cgGo').onclick=function(){var n=q('#cgN').value.trim();if(!n)return;D.gear.add.push({n:n,q:parseInt(q('#cgQ').value,10)||1});ch()};
+  all('[data-g]',function(e){e.onchange=function(){D[e.dataset.g]=Math.max(1,parseInt(e.value,10)||1);if(e.dataset.g==='assume')D.assume=Math.min(5,D.assume);ch()}});
+  q('#cfBack').onclick=function(){if(S.dirty&&!window.confirm('לצאת בלי לשמור?'))return;S.view='';render()};
+  q('#cfSave').onclick=function(){if(!S.dirty){S.view='';render();return}
+    var c=clone(D);['shawarma','schnitzel','common'].forEach(function(k){c.menus[k]=c.menus[k].filter(function(x){return x.n})});
+    CFG=c;keepLocal(c);S.dirty=false;var b=this;b.disabled=true;b.textContent='שומר…';
+    (S.ctx.saveCfg?S.ctx.saveCfg(c):Promise.reject()).then(function(){S.ctx.toast('✓ נשמר לכל הטיולים');S.view='';render()})
+      .catch(function(){S.ctx.toast('נשמר בטלפון הזה. השמירה בשרת לא הצליחה, נסה שוב בעוד כמה דקות');S.dirty=true;renderCfg()})};
+}
 function confirmDel(v){return window.confirm('להוריד את '+(v.name||'הכלי')+' מהרשימה של התכנון? (ההרשמה לטיול לא מתבטלת)')}
 function open(L){S.trip=L;S.plan=loadPlan(L)||newPlan(L);if(!S.plan.gear)S.plan.gear={ov:{},rm:[],add:[]};if(!S.plan.ed)S.plan.ed={};
   setLastMenu({trip:L,menu:S.plan.menu});sync();savePlan();S.edit=false;S.egear=false;render()}
@@ -240,6 +323,7 @@ function open(L){S.trip=L;S.plan=loadPlan(L)||newPlan(L);if(!S.plan.gear)S.plan.
 window.MEAL={
   // ctx: {trips:[אירועי יומן], next:'תווית הטיול הקרוב', regs:function(label)->[{id,name,veh,pax}], esc, toast}
   mount:function(root,ctx){S.root=root;S.ctx=ctx;
+    if(ctx.cfg){CFG=ctx.cfg;keepLocal(ctx.cfg)}else if(!CFG)CFG=localCfg();
     if(!ctx.trips.length){root.innerHTML='<div class="card"><p class="empty">טוען את הטיולים מהיומן…</p></div>';return}
     open(S.trip&&ctx.trips.some(function(t){return TRIPAPI.label(t)===S.trip})?S.trip:TRIPAPI.label(ctx.trips[0]))}
 };
