@@ -285,7 +285,7 @@ function stage2(duties,total,PP,noFood){
   if(t&&(isFri(t.date)||isFri(t.end))) o.push('🕯️ *משתדלים לחזור לפני כניסת השבת*');
   var gt=(d.gear||'').trim(); if(gt) o.push('🎒 *מה להביא בכלי:* '+gt);
   o.push('','*🚙 סדר נסיעה:*');
-  L.forEach(function(v,i){o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:''))});
+  L.forEach(function(v,i){o.push((i+1)+'. '+(v.name||'כלי '+(i+1)))});
   if(!noFood&&duties.length){
     o.push('','*'+M.ic+' '+M.name+': מי מביא מה*');
     duties.forEach(function(x){o.push('','*'+x.nm+'*');if(x.empty)o.push('✅ אין משהו מיוחד להביא');if(x.noMeal)o.push('🚫 לא משתתף בארוחה, לא מביא כלום');if(x.pay)o.push('💰 לא מביא כלום, משתתף בהוצאות');if(x.shopL.length){o.push('🛒 לקנות:');x.shopL.forEach(function(y){o.push('● '+y)})}if(x.gearL.length){o.push('🔧 להביא:');x.gearL.forEach(function(y){o.push('● '+y)})}});
