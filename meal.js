@@ -125,6 +125,8 @@ function ed(){var e=S.plan.ed[S.plan.menu];if(!e)e=S.plan.ed[S.plan.menu]={ov:{}
 function paxOf(v){return +v.pax||+v.paxOv||assumeN()}
 function unknown(){return S.plan.list.filter(function(v){return !(+v.pax)&&!(+v.paxOv)}).length}
 function people(){return S.plan.list.reduce(function(a,v){return a+paxOf(v)},0)}
+// אנשים שמשתתפים בארוחה (בלי כלים שסומנו 🚫)
+function mealPeople(){return S.plan.list.reduce(function(a,v){return a+(v.noMeal?0:paxOf(v))},0)}
 function shopping(P){var M=MENUS[S.plan.menu],E=ed(),out=[];
   itemsOf(S.plan.menu).concat(itemsOf('common')).forEach(function(it){if(E.rm.indexOf(it.n)>=0)return;var o=E.ov[it.n]||{};out.push({n:it.n,c:it.c,u:it.u,q:o.q!=null?o.q:qty(it,P),cost:o.cost!=null?o.cost:it.cost,edited:o.q!=null||o.cost!=null})});
   E.add.forEach(function(a){out.push({n:a.n,c:'נוספו',u:a.u||'יח\'',q:+a.q||0,cost:+a.cost||0,added:true})});
@@ -141,7 +143,7 @@ function distribute(items,gear,B){
   var L=S.plan.list, V=Math.max(1,L.length), bk=[], cnt={}, gas=0, cool=0, rest=[];
   for(var i=0;i<V;i++) bk.push({buy:[],bring:[],sum:0});
   // כלים שמסומנים 💰 לא מקבלים כלום (רק משתתפים בהוצאות)
-  var EL=[];for(var i=0;i<V;i++)if(!(L[i]&&L[i].payOnly))EL.push(i);if(!EL.length)for(var i=0;i<V;i++)EL.push(i);var EV=EL.length;
+  var EL=[];for(var i=0;i<V;i++)if(!(L[i]&&(L[i].payOnly||L[i].noMeal)))EL.push(i);if(!EL.length)for(var i=0;i<V;i++)if(!(L[i]&&L[i].noMeal))EL.push(i);if(!EL.length)EL.push(0);var EV=EL.length;
   gear.forEach(function(g){var n=+g[1]||0;
     if(/^בלוני גז/.test(g[0])){gas=n;return}
     if(/^צידניות/.test(g[0])){cool=n;return}
@@ -169,12 +171,12 @@ function distribute(items,gear,B){
   Object.keys(A).forEach(function(key){var to=idx[A[key]];if(to==null)return;
     for(var k=0;k<V;k++)['buy','bring'].forEach(function(f){var a=bk[k][f];for(var j=0;j<a.length;j++)if(a[j].key===key&&k!==to){var e=a.splice(j,1)[0];e.moved=true;bk[to][f].push(e);return}})});
   var out=[];L.forEach(function(v,i){var b=bk[i];b.sum=b.buy.reduce(function(a,e){return a+(e.sum||0)},0);
-    if(b.buy.length||b.bring.length||v.payOnly) out.push({i:i,pay:!!v.payOnly,who:'כלי '+(i+1)+(v.name?' · '+v.name:''),nm:v.name||'כלי '+(i+1),buyE:b.buy,bringE:b.bring,
+    if(b.buy.length||b.bring.length||v.payOnly||v.noMeal) out.push({i:i,pay:!!v.payOnly,noMeal:!!v.noMeal,who:'כלי '+(i+1)+(v.name?' · '+v.name:''),nm:v.name||'כלי '+(i+1),buyE:b.buy,bringE:b.bring,
       shopL:b.buy.map(function(e){return e.t}),gearL:b.bring.map(function(e){return e.t}),sum:b.sum})});
   return out;
 }
 function render(){
-  var esc=S.ctx.esc, P=S.plan, L=P.list, PP=Math.max(1,people()), V=L.length, B=Math.max(1,Math.ceil(PP/stationN())), M=MENUS[P.menu];
+  var esc=S.ctx.esc, P=S.plan, L=P.list, PP=Math.max(1,mealPeople()), V=L.length, B=Math.max(1,Math.ceil(PP/stationN())), M=MENUS[P.menu];
   if(S.view==='cfg'){renderCfg();return}
   var h='<div class="card meal"><h2>🗺️ תכנון טיול וארוחה</h2>';
   h+='<button type="button" class="mcfgbtn" id="mCfg">⚙️ הגדרות קבועות לכל הטיולים</button>';
@@ -189,13 +191,13 @@ function render(){
     '<p class="m mhint tcwide">השעות, מה להביא ועצירת האוכל נלקחים מכרטיס הטיול (שלב 1).</p></div>';
   // כלים
   var unk=unknown();
-  h+='<div class="card"><h2>🚙 כלים לפי סדר נסיעה <small class="mcnt">'+V+' כלים · '+people()+' אנשים</small></h2>'+
+  h+='<div class="card"><h2>🚙 כלים לפי סדר נסיעה <small class="mcnt">'+V+' כלים · '+people()+' אנשים'+(mealPeople()<people()?' · '+mealPeople()+' בארוחה':'')+'</small></h2>'+
     (unk?'<p class="m mhint">'+(unk===1?'כלי אחד לא ציין':unk+' כלים לא ציינו')+' כמה מגיעים (מסומן ?). בחישוב נספרים '+assumeN()+' בכלי. אפשר לבחור מספר ידנית.</p>':'');
   if(!V) h+='<p class="m mhint">עדיין אין נרשמים לטיול הזה. אפשר להוסיף כלים ידנית.</p>';
   h+=L.map(function(v,i){return '<div class="mveh" data-i="'+i+'"><i class="num">'+(i+1)+'</i><div class="mvin"><input class="mvname" data-i="'+i+'" value="'+esc(v.name||'')+'" placeholder="שם הנהג"><small>'+esc(v.veh||(v.src==='manual'?'נוסף ידנית':''))+'</small></div>'+
     (v.src==='reg'&&+v.pax?'<span class="mvpax mvsync" title="לפי ההרשמה">'+v.pax+'</span>':
       '<select class="mvpax'+(!(+v.pax)&&!(+v.paxOv)?' mvunk':'')+'" data-i="'+i+'" aria-label="אנשים בכלי">'+(v.src==='reg'?'<option value="0">?</option>':'')+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(n===(+v.pax||+v.paxOv)?' selected':'')+'>'+n+'</option>'}).join('')+'</select>')+
-    '<div class="mvbtn"><button type="button" class="mpay'+(v.payOnly?' on':'')+'" data-pay="'+i+'" aria-pressed="'+!!v.payOnly+'" title="לא מביא כלום, משתתף בהוצאות">💰</button><button type="button" data-up="'+i+'" aria-label="למעלה"'+(i?'':' disabled')+'>▲</button><button type="button" data-down="'+i+'" aria-label="למטה"'+(i<V-1?'':' disabled')+'>▼</button><button type="button" data-del="'+i+'" aria-label="הסרה">✕</button></div></div>'}).join('');
+    '<div class="mvbtn">'+(v.noMeal?'<span class="mvtag">🚫 לא בארוחה</span>':v.payOnly?'<span class="mvtag">💰 רק משתתף בהוצאות</span>':'')+'<button type="button" class="mpay'+(v.payOnly?' on':'')+'" data-pay="'+i+'" aria-pressed="'+!!v.payOnly+'" title="לא מביא כלום, משתתף בהוצאות">💰</button><button type="button" class="mpay'+(v.noMeal?' on':'')+'" data-nomeal="'+i+'" aria-pressed="'+!!v.noMeal+'" title="לא משתתף בארוחה">🚫</button><button type="button" data-up="'+i+'" aria-label="למעלה"'+(i?'':' disabled')+'>▲</button><button type="button" data-down="'+i+'" aria-label="למטה"'+(i<V-1?'':' disabled')+'>▼</button><button type="button" data-del="'+i+'" aria-label="הסרה">✕</button></div></div>'}).join('');
   h+='<div class="mvadd"><button type="button" id="mAdd">+ הוספת כלי</button>'+(P.removed.length?'<button type="button" id="mRestore">החזרת נרשמים שהוסרו ('+P.removed.length+')</button>':'')+'</div></div>';
   if(noFood){h+='<div class="card"><p class="m mhint">☕ בכרטיס הטיול סומן שאין עצירת אוכל, לכן אין רשימת קניות. אפשר לשנות את זה ב"כרטיס טיול לקבוצה".</p></div>';
     if(V){S.food=S.text=stage2([],0,PP,true);h+=stage2Card(esc)}S.root.innerHTML=h;wire();return}
@@ -221,7 +223,7 @@ function render(){
       (S.egear?'<div class="madd"><input id="ngN" placeholder="ציוד נוסף"><input id="ngQ" type="number" inputmode="numeric" placeholder="כמה"><button type="button" id="ngGo">הוספה</button></div><button type="button" class="mreset" id="mResetG">ביטול השינויים בציוד לטיול הזה</button>':'')+'</div>';
     var opts=L.map(function(v,i){return [v.id,(i+1)+'. '+(v.name||'כלי '+(i+1))]});
     function line(e,i){return '<li'+(e.moved?' class="mmoved"':'')+'><span>'+esc(e.t)+'</span><select class="mmove" data-key="'+esc(e.key)+'" aria-label="העברה לכלי אחר">'+opts.map(function(o,k){return '<option value="'+esc(o[0])+'"'+(k===i?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select></li>'}
-    h+='<div class="card"><h2>🧰 מי מביא מה</h2><p class="m mhint">כדי להעביר פריט לכלי אחר, בוחרים את הכלי ברשימה שליד הפריט.</p>'+duties.map(function(d){return '<div class="mduty"><b>'+esc(d.who)+'</b>'+(d.pay?'<p class="mpayl">💰 לא מביא כלום, משתתף בהוצאות · בערך '+money(total/PP*paxOf(L[d.i]))+' <small class="mprice">(לפי '+paxOf(L[d.i])+' אנשים)</small></p>':'')+
+    h+='<div class="card"><h2>🧰 מי מביא מה</h2><p class="m mhint">כדי להעביר פריט לכלי אחר, בוחרים את הכלי ברשימה שליד הפריט.</p>'+duties.map(function(d){return '<div class="mduty"><b>'+esc(d.who)+'</b>'+(d.noMeal?'<p class="mpayl">🚫 לא משתתף בארוחה · לא מביא כלום</p>':'')+(d.pay?'<p class="mpayl">💰 לא מביא כלום, משתתף בהוצאות · בערך '+money(total/PP*paxOf(L[d.i]))+' <small class="mprice">(לפי '+paxOf(L[d.i])+' אנשים)</small></p>':'')+
       (d.buyE.length?'<p class="mdh">🛒 לקנות <small class="mprice">(בערך '+money(d.sum)+')</small></p><ul class="mdl">'+d.buyE.map(function(e){return line(e,d.i)}).join('')+'</ul>':'')+
       (d.bringE.length?'<p class="mdh">🔧 להביא</p><ul class="mdl">'+d.bringE.map(function(e){return line(e,d.i)}).join('')+'</ul>':'')+'</div>'}).join('')+
       (P.assign&&Object.keys(P.assign).length?'<button type="button" class="mreset" id="mUnmove">ביטול כל ההעברות</button>':'')+'</div>';
@@ -255,7 +257,7 @@ function stage2(duties,total,PP,noFood){
   L.forEach(function(v,i){o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:''))});
   if(!noFood&&duties.length){
     o.push('','*'+M.ic+' '+M.name+': מי מביא מה*');
-    duties.forEach(function(x){o.push('','*'+x.nm+'*');if(x.pay)o.push('💰 לא מביא כלום, משתתף בהוצאות');if(x.shopL.length){o.push('🛒 לקנות:');x.shopL.forEach(function(y){o.push('● '+y)})}if(x.gearL.length){o.push('🔧 להביא:');x.gearL.forEach(function(y){o.push('● '+y)})}});
+    duties.forEach(function(x){o.push('','*'+x.nm+'*');if(x.noMeal)o.push('🚫 לא משתתף בארוחה, לא מביא כלום');if(x.pay)o.push('💰 לא מביא כלום, משתתף בהוצאות');if(x.shopL.length){o.push('🛒 לקנות:');x.shopL.forEach(function(y){o.push('● '+y)})}if(x.gearL.length){o.push('🔧 להביא:');x.gearL.forEach(function(y){o.push('● '+y)})}});
     o.push('','💰 *בסוף הטיול מתחלקים בסכום הכולל שווה בשווה, לפי מספר האנשים בכל כלי.* שמרו קבלות 🧾');
   }
   o.push('','_אנחנו קבוצת חברים ולא גוף רשמי. כל אחד נוהג באחריותו, עם כלי תקין, רישוי וביטוח בתוקף._');
@@ -276,7 +278,8 @@ function wire(){
   all('select.mvpax',function(e){e.onchange=function(){var v=P.list[+e.dataset.i];if(v.src==='reg')v.paxOv=+e.value;else v.pax=+e.value;done()}});
   all('[data-up]',function(b){b.onclick=function(){var i=+b.dataset.up;if(i<1)return;var x=P.list.splice(i,1)[0];P.list.splice(i-1,0,x);done()}});
   all('[data-down]',function(b){b.onclick=function(){var i=+b.dataset.down;if(i>=P.list.length-1)return;var x=P.list.splice(i,1)[0];P.list.splice(i+1,0,x);done()}});
-  all('[data-pay]',function(b){b.onclick=function(){var v=P.list[+b.dataset.pay];v.payOnly=!v.payOnly;done()}});
+  all('[data-pay]',function(b){b.onclick=function(){var v=P.list[+b.dataset.pay];v.payOnly=!v.payOnly;if(v.payOnly)v.noMeal=false;done()}});
+  all('[data-nomeal]',function(b){b.onclick=function(){var v=P.list[+b.dataset.nomeal];v.noMeal=!v.noMeal;if(v.noMeal)v.payOnly=false;done()}});
   all('[data-del]',function(b){b.onclick=function(){var v=P.list[+b.dataset.del];if(!confirmDel(v))return;if(v.src==='reg')P.removed.push(v.id);P.list.splice(+b.dataset.del,1);done()}});
   if(q('#mAdd')) q('#mAdd').onclick=function(){P.list.push({id:'m'+Date.now(),src:'manual',name:'',veh:'',pax:2});done();var n=R.querySelectorAll('.mvname');if(n.length)n[n.length-1].focus()};
   if(q('#mRestore')) q('#mRestore').onclick=function(){P.removed=[];sync();done()};
