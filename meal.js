@@ -82,7 +82,11 @@ function cfg(){return CFG||{}}
 function setN(){return +cfg().set||6}
 function stationN(){return +cfg().station||10}
 function assumeN(){return +cfg().assume||2}
-function itemsOf(k){var m=cfg().menus;return m&&m[k]&&m[k].length?m[k]:(k==='common'?COMMON:MENUS[k].items)}
+function defItems(k){return k==='common'?COMMON:MENUS[k].items}
+// רשימה שמורה בהגדרות גוברת, אבל פריטי ברירת מחדל חדשים נוספים אליה לבד (אלא אם נמחקו במפורש בהגדרות)
+function itemsOf(k){var m=cfg().menus;if(!(m&&m[k]&&m[k].length))return defItems(k);
+  var have={},del=((cfg().deleted||{})[k])||[],out=m[k].slice();out.forEach(function(x){have[x.n]=1});
+  defItems(k).forEach(function(x){if(!have[x.n]&&del.indexOf(x.n)<0)out.push(x)});return out}
 function planOf(k){var m=cfg().plan;return m&&m[k]&&m[k].length?m[k]:MENUS[k].plan}
 function gearCfg(){var g=cfg().gear||{};return {rm:g.rm||[],ov:g.ov||{},add:g.add||[]}}
 function localCfg(){try{return JSON.parse(localStorage.getItem('mealCfg'))||null}catch(e){return null}}
@@ -327,7 +331,7 @@ function wire(){
 // ---------- מסך הגדרות קבועות ----------
 var TABS=[['shawarma','🌯 שווארמה'],['schnitzel','🍗 שניצל'],['common','🍺 שתייה ומאפים'],['gear','🔧 ציוד'],['gen','⚙️ כללי']];
 function clone(x){return JSON.parse(JSON.stringify(x))}
-function draftInit(){var c=cfg();S.draft={set:setN(),station:stationN(),assume:assumeN(),menus:{},plan:{},gear:clone(gearCfg())};
+function draftInit(){var c=cfg();S.draft={set:setN(),station:stationN(),assume:assumeN(),menus:{},plan:{},gear:clone(gearCfg()),deleted:clone(c.deleted||{})};
   ['shawarma','schnitzel','common'].forEach(function(k){S.draft.menus[k]=clone(itemsOf(k))});
   Object.keys(MENUS).forEach(function(k){S.draft.plan[k]=planOf(k).slice()});S.dirty=false}
 function exP(){var n=S.plan&&S.plan.list.length?people():0;return n||12}
@@ -375,10 +379,10 @@ function wireCfg(){
   all('.cfi [data-f]',function(e){e.onchange=function(){var x=D.menus[T][+e.closest('.cfi').dataset.i],f=e.dataset.f,v=e.value;
     if(f==='q'||f==='cost')v=num(v,0);else if(f==='per'||f==='r')v=num(v,0.1)||1;else v=v.trim();
     if(f==='n'&&!v)return renderCfg();x[f]=v;if(f==='b'&&!x.per)x.per=1;ch()}});
-  all('[data-x]',function(b){b.onclick=function(){var x=D.menus[T][+b.dataset.x];if(!window.confirm('למחוק את "'+x.n+'" מהרשימה הקבועה?'))return;D.menus[T].splice(+b.dataset.x,1);ch()}});
+  all('[data-x]',function(b){b.onclick=function(){var x=D.menus[T][+b.dataset.x];if(!window.confirm('למחוק את "'+x.n+'" מהרשימה הקבועה?'))return;D.deleted=D.deleted||{};(D.deleted[T]=D.deleted[T]||[]).push(x.n);D.menus[T].splice(+b.dataset.x,1);ch()}});
   if(q('#cfAdd')) q('#cfAdd').onclick=function(){D.menus[T].push(I('פריט חדש',1,'p',1,1,'יח\'',T==='common'?'שתייה':'סופר',0));ch();var n=R.querySelectorAll('.cfi [data-f=n]');n=n[n.length-1];if(n){n.focus();n.select()}};
   if(q('#cfPlan')) q('#cfPlan').onchange=function(){D.plan[T]=this.value.split('\n').map(function(x){return x.trim()}).filter(Boolean);S.dirty=true;renderCfg()};
-  if(q('#cfDef')) q('#cfDef').onclick=function(){if(!window.confirm('להחזיר את הרשימה הזו לברירת המחדל? השינויים הקבועים שעשית בה יימחקו'))return;D.menus[T]=clone(T==='common'?COMMON:MENUS[T].items);if(MENUS[T])D.plan[T]=MENUS[T].plan.slice();ch()};
+  if(q('#cfDef')) q('#cfDef').onclick=function(){if(!window.confirm('להחזיר את הרשימה הזו לברירת המחדל? השינויים הקבועים שעשית בה יימחקו'))return;D.menus[T]=clone(T==='common'?COMMON:MENUS[T].items);if(D.deleted)delete D.deleted[T];if(MENUS[T])D.plan[T]=MENUS[T].plan.slice();ch()};
   all('[data-gon]',function(e){e.onchange=function(){var n=e.dataset.gon;D.gear.rm=D.gear.rm.filter(function(x){return x!==n});if(!e.checked)D.gear.rm.push(n);ch()}});
   all('[data-gfix]',function(e){e.onchange=function(){var n=e.dataset.gfix;if(e.value==='')delete D.gear.ov[n];else D.gear.ov[n]=Math.max(0,parseInt(e.value,10)||0);ch()}});
   all('[data-gaq]',function(e){e.onchange=function(){D.gear.add[+e.dataset.gaq].q=Math.max(0,parseInt(e.value,10)||0);ch()}});
