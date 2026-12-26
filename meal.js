@@ -161,7 +161,7 @@ function distribute(items,gear,B){
   for(var n=0;n<cool;n++){var k=nx();bk[k].bring.push({key:'cool'+n,t:'צידנית'});bk[k].buy.push({key:'ice'+n,t:'קרח לצידנית'})}
   rest.forEach(function(e){bk[nx()].bring.push(e)});
   // קניות: קטגוריות שלמות, מאוזן לפי סכום. עדיפות קלה לכלים שלא מביאים עמדה
-  var cats={}, order=[], load=[], SPL=S.plan.split||{};
+  var cats={}, order=[], load=[], SPL=S.plan.split||{}, A0=S.plan.assign||{}, ix0={};L.forEach(function(v,i){ix0[v.id]=i});
   items.forEach(function(x){if(!cats[x.c]){cats[x.c]={sum:0,items:[]};order.push(x.c)}cats[x.c].sum+=x.q*x.cost;cats[x.c].items.push(x)});
   for(var i=0;i<V;i++) load.push(EL.indexOf(i)<0?Infinity:(EL.indexOf(i)<B?0.5:0));
   order.map(function(c){return cats[c]}).sort(function(a,b){return b.sum-a.sum}).forEach(function(g){
@@ -169,8 +169,8 @@ function distribute(items,gear,B){
     g.items.forEach(function(x){var key='i:'+x.n, r=+x.r||1, ch=Math.round(x.q/r), n=Math.min(+(SPL[key])||1,ch);
       if(n<=1){bk[k].buy.push({key:key,t:x.n+' '+qtxt(x),sum:x.q*x.cost,canSplit:ch>=2,base:key});return}
       // פיצול: מחלקים ליחידות שלמות (שישייה, שקית…) ומפזרים בין הכלים, החל מהכלי שקיבל את הפריט
-      var b0=Math.floor(ch/n), ex=ch%n, at=EL.indexOf(k);
-      for(var j=0;j<n;j++){var cq=+((b0+(j<ex?1:0))*r).toFixed(2), tg=at<0?k:EL[(at+j)%EV];
+      var own=A0[key]!=null&&ix0[A0[key]]!=null?ix0[A0[key]]:k, b0=Math.floor(ch/n), ex=ch%n, at=EL.indexOf(own);
+      for(var j=0;j<n;j++){var cq=+((b0+(j<ex?1:0))*r).toFixed(2), tg=j===0?own:(at<0?EL[j%EV]:EL[(at+j)%EV]);
         bk[tg].buy.push({key:key+'|'+j,t:x.n+' '+qtxt({n:x.n,q:cq,u:x.u}),sum:cq*x.cost,part:(j+1)+'/'+n,canSplit:n<ch,base:key})}})});
   // העברות ידניות (נשמרות לטיול הזה, לפי מזהה הכלי)
   var A=clone(S.plan.assign||{}), idx={};L.forEach(function(v,i){idx[v.id]=i});
@@ -179,7 +179,7 @@ function distribute(items,gear,B){
   Object.keys(A).forEach(function(key){var to=idx[A[key]];if(to==null)return;
     for(var k=0;k<V;k++)['buy','bring'].forEach(function(f){var a=bk[k][f];for(var j=0;j<a.length;j++)if(a[j].key===key&&k!==to){var e=a.splice(j,1)[0];e.moved=true;bk[to][f].push(e);return}})});
   var out=[];L.forEach(function(v,i){var b=bk[i];b.sum=b.buy.reduce(function(a,e){return a+(e.sum||0)},0);
-    if(b.buy.length||b.bring.length||v.payOnly||v.noMeal) out.push({i:i,pay:!!v.payOnly,noMeal:!!v.noMeal,who:'כלי '+(i+1)+(v.name?' · '+v.name:''),nm:v.name||'כלי '+(i+1),buyE:b.buy,bringE:b.bring,
+    out.push({i:i,empty:!b.buy.length&&!b.bring.length&&!v.payOnly&&!v.noMeal,pay:!!v.payOnly,noMeal:!!v.noMeal,who:'כלי '+(i+1)+(v.name?' · '+v.name:''),nm:v.name||'כלי '+(i+1),buyE:b.buy,bringE:b.bring,
       shopL:b.buy.map(function(e){return e.t}),gearL:b.bring.map(function(e){return e.t}),sum:b.sum})});
   return out;
 }
@@ -232,7 +232,7 @@ function render(){
     function line(e,i){return '<li'+(e.moved?' class="mmoved"':'')+'><span>'+esc(e.t)+(e.part?' <small class="mpart">חלק '+e.part+'</small>':'')+'</span>'+
       (e.canSplit?'<button type="button" class="msplit" data-split="'+esc(e.base)+'" title="פיצול בין כמה כלים">✂️</button>':'')+(e.part?'<button type="button" class="msplit" data-merge="'+esc(e.base)+'" title="איחוד חזרה">⤺</button>':'')+
       '<select class="mmove" data-key="'+esc(e.key)+'" aria-label="העברה לכלי אחר">'+opts.map(function(o,k){return '<option value="'+esc(o[0])+'"'+(k===i?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select></li>'}
-    h+='<div class="card"><h2>🧰 מי מביא מה</h2><p class="m mhint">העברה: בוחרים כלי ברשימה שליד הפריט. ✂️ מפצל פריט בין כמה כלים (למשל בירות לפי שישיות). ⤺ מאחד חזרה.</p>'+duties.map(function(d){return '<div class="mduty"><b>'+esc(d.who)+'</b>'+(d.noMeal?'<p class="mpayl">🚫 לא משתתף בארוחה · לא מביא כלום</p>':'')+(d.pay?'<p class="mpayl">💰 לא מביא כלום, משתתף בהוצאות · בערך '+money(total/PP*paxOf(L[d.i]))+' <small class="mprice">(לפי '+paxOf(L[d.i])+' אנשים)</small></p>':'')+
+    h+='<div class="card"><h2>🧰 מי מביא מה</h2><p class="m mhint">העברה: בוחרים כלי ברשימה שליד הפריט. ✂️ מפצל פריט בין כמה כלים (למשל בירות לפי שישיות). ⤺ מאחד חזרה.</p>'+duties.map(function(d){return '<div class="mduty"><b>'+esc(d.who)+'</b>'+(d.empty?'<p class="m mhint">✅ אין משהו מיוחד להביא. אפשר להעביר אליו פריטים מהרשימות.</p>':'')+(d.noMeal?'<p class="mpayl">🚫 לא משתתף בארוחה · לא מביא כלום</p>':'')+(d.pay?'<p class="mpayl">💰 לא מביא כלום, משתתף בהוצאות · בערך '+money(total/PP*paxOf(L[d.i]))+' <small class="mprice">(לפי '+paxOf(L[d.i])+' אנשים)</small></p>':'')+
       (d.buyE.length?'<p class="mdh">🛒 לקנות <small class="mprice">(בערך '+money(d.sum)+')</small></p><ul class="mdl">'+d.buyE.map(function(e){return line(e,d.i)}).join('')+'</ul>':'')+
       (d.bringE.length?'<p class="mdh">🔧 להביא</p><ul class="mdl">'+d.bringE.map(function(e){return line(e,d.i)}).join('')+'</ul>':'')+'</div>'}).join('')+
       ((P.assign&&Object.keys(P.assign).length)||(P.split&&Object.keys(P.split).length)?'<button type="button" class="mreset" id="mUnmove">ביטול כל ההעברות והפיצולים</button>':'')+'</div>';
@@ -266,7 +266,7 @@ function stage2(duties,total,PP,noFood){
   L.forEach(function(v,i){o.push((i+1)+'. '+(v.name||'כלי '+(i+1))+(v.veh?' · '+v.veh:''))});
   if(!noFood&&duties.length){
     o.push('','*'+M.ic+' '+M.name+': מי מביא מה*');
-    duties.forEach(function(x){o.push('','*'+x.nm+'*');if(x.noMeal)o.push('🚫 לא משתתף בארוחה, לא מביא כלום');if(x.pay)o.push('💰 לא מביא כלום, משתתף בהוצאות');if(x.shopL.length){o.push('🛒 לקנות:');x.shopL.forEach(function(y){o.push('● '+y)})}if(x.gearL.length){o.push('🔧 להביא:');x.gearL.forEach(function(y){o.push('● '+y)})}});
+    duties.forEach(function(x){o.push('','*'+x.nm+'*');if(x.empty)o.push('✅ אין משהו מיוחד להביא');if(x.noMeal)o.push('🚫 לא משתתף בארוחה, לא מביא כלום');if(x.pay)o.push('💰 לא מביא כלום, משתתף בהוצאות');if(x.shopL.length){o.push('🛒 לקנות:');x.shopL.forEach(function(y){o.push('● '+y)})}if(x.gearL.length){o.push('🔧 להביא:');x.gearL.forEach(function(y){o.push('● '+y)})}});
     o.push('','💰 *בסוף הטיול מתחלקים בסכום הכולל שווה בשווה, לפי מספר האנשים בכל כלי.* שמרו קבלות 🧾');
   }
   o.push('','_אנחנו קבוצת חברים ולא גוף רשמי. כל אחד נוהג באחריותו, עם כלי תקין, רישוי וביטוח בתוקף._');
@@ -295,7 +295,7 @@ function wire(){
   all('[data-menu]',function(b){b.onclick=function(){P.menu=b.dataset.menu;setLastMenu({trip:S.trip,menu:P.menu});done()}});
   all('.mmove',function(e){e.onchange=function(){P.assign=P.assign||{};P.assign[e.dataset.key]=e.value;done()}});
   if(q('#mUnmove')) q('#mUnmove').onclick=function(){P.assign={};P.split={};done()};
-  function clearMoves(base){var A=P.assign||{};Object.keys(A).forEach(function(k){if(k===base||k.indexOf(base+'|')===0)delete A[k]})}
+  function clearMoves(base){var A=P.assign||{};Object.keys(A).forEach(function(k){if(k.indexOf(base+'|')===0)delete A[k]})}
   all('[data-split]',function(b){b.onclick=function(){var k=b.dataset.split;P.split=P.split||{};P.split[k]=(+P.split[k]||1)+1;clearMoves(k);done()}});
   all('[data-merge]',function(b){b.onclick=function(){var k=b.dataset.merge;if(P.split)delete P.split[k];clearMoves(k);done()}});
   if(q('#mEdit')) q('#mEdit').onclick=function(){S.edit=!S.edit;render()};
