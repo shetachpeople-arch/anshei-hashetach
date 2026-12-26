@@ -153,7 +153,8 @@ function distribute(items,gear,B){
   for(var i=0;i<B;i++){var k=EL[i%EV], parts=[];
     ST.forEach(function(x){if(cnt[x[1]]>0){parts.push(x[1]);cnt[x[1]]--}});
     if(parts.length) bk[k].bring.push({key:'st'+i,t:'עמדת בישול: '+parts.join(', ')});
-    if(gas>0){bk[k].buy.push({key:'gas'+i,t:'בלון גז מלא'});gas--}}
+    // לכל עמדת בישול בלון גז משלה (גם אם בהגדרות הוגדר פחות)
+    bk[k].buy.push({key:'gas'+i,t:'בלון גז מלא לעמדה',station:i});gas=Math.max(0,gas-1)}
   ST.forEach(function(x){for(var n=0;n<(cnt[x[1]]||0);n++) rest.push({key:'g:'+x[1]+'#x'+n,t:x[1]})});
   var p=B%EV; function nx(){var k=EL[p%EV];p++;return k}
   for(var n=0;n<gas;n++) bk[nx()].buy.push({key:'gasx'+n,t:'בלון גז רזרבי (מלא)'});
@@ -172,7 +173,9 @@ function distribute(items,gear,B){
       for(var j=0;j<n;j++){var cq=+((b0+(j<ex?1:0))*r).toFixed(2), tg=at<0?k:EL[(at+j)%EV];
         bk[tg].buy.push({key:key+'|'+j,t:x.n+' '+qtxt({n:x.n,q:cq,u:x.u}),sum:cq*x.cost,part:(j+1)+'/'+n,canSplit:n<ch,base:key})}})});
   // העברות ידניות (נשמרות לטיול הזה, לפי מזהה הכלי)
-  var A=S.plan.assign||{}, idx={};L.forEach(function(v,i){idx[v.id]=i});
+  var A=clone(S.plan.assign||{}), idx={};L.forEach(function(v,i){idx[v.id]=i});
+  // בלון הגז עובר יחד עם עמדת הבישול שלו
+  Object.keys(A).forEach(function(k){var m=k.match(/^st(\d+)$/);if(m&&A['gas'+m[1]]==null)A['gas'+m[1]]=A[k]});
   Object.keys(A).forEach(function(key){var to=idx[A[key]];if(to==null)return;
     for(var k=0;k<V;k++)['buy','bring'].forEach(function(f){var a=bk[k][f];for(var j=0;j<a.length;j++)if(a[j].key===key&&k!==to){var e=a.splice(j,1)[0];e.moved=true;bk[to][f].push(e);return}})});
   var out=[];L.forEach(function(v,i){var b=bk[i];b.sum=b.buy.reduce(function(a,e){return a+(e.sum||0)},0);
