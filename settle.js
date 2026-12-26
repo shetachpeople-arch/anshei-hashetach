@@ -24,8 +24,9 @@ function pick(){var today=TRIPAPI.today(),best=0;S.list.forEach(function(x,i){if
   // ברירת מחדל: הטיול האחרון שכבר היה (או היום). אם אין, הקרוב
   var past=S.list.map(function(x,i){return [x,i]}).filter(function(a){return a[0].date&&a[0].date<=today});return past.length?past[0][1]:S.list.length-1}
 function open(){var t=S.list[S.i];if(!t)return;S.L=t.L;S.st=load(S.L)||{rows:[]};
-  var have={};S.st.rows.forEach(function(r){have[r.id]=1});
-  source(S.L).forEach(function(r){if(!have[r.id])S.st.rows.push({id:r.id,name:r.name,pax:r.pax||2,spent:'',absent:false,noMeal:!!r.noMeal})});
+  var have={};S.st.rows.forEach(function(r){have[r.id]=r});
+  // שמות מתעדכנים לפי התכנון / לוח הניהול (למשל אחרי תרגום לעברית)
+  source(S.L).forEach(function(r){if(have[r.id]){if(r.name)have[r.id].name=r.name;return}S.st.rows.push({id:r.id,name:r.name,pax:r.pax||2,spent:'',absent:false,noMeal:!!r.noMeal})});
   save()}
 
 function calc(){
@@ -77,7 +78,10 @@ function wire(t){
   var R=S.root; function q(s){return R.querySelector(s)} function all(s,f){[].forEach.call(R.querySelectorAll(s),f)}
   var rows=S.st.rows; function done(){save();render()}
   q('#stT').onchange=function(){S.i=+this.value;open();render()};
-  all('.stname',function(e){e.onchange=function(){rows[+e.dataset.i].name=e.value.trim();done()}});
+  // שם שמשנים כאן מתעדכן גם בתכנון הטיול ובכל לוח הניהול
+  all('.stname',function(e){e.onchange=function(){var r=rows[+e.dataset.i];r.name=e.value.trim();done();if(!r.name)return;
+    var p=plan(S.L);if(p&&p.list){var hit=0;p.list.forEach(function(v){if(v.id===r.id){v.name=r.name;hit=1}});if(hit)try{localStorage.setItem('tripPlan:'+S.L,JSON.stringify(p))}catch(x){}}
+    if(S.ctx.saveNames&&!/^m\d+$/.test(r.id)){var m={};m[r.id]=r.name;S.ctx.saveNames(m).then(function(){S.ctx.toast('✓ השם עודכן בכל לוח הניהול')}).catch(function(){})}}});
   all('[data-nm]',function(e){e.onchange=function(){rows[+e.dataset.nm].noMeal=e.checked;done()}});
   all('[data-abs]',function(e){e.onchange=function(){rows[+e.dataset.abs].absent=e.checked;done()}});
   all('[data-sp]',function(e){e.onchange=function(){rows[+e.dataset.sp].spent=e.value===''?'':Math.max(0,+e.value||0);done()}});

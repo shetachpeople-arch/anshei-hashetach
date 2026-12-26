@@ -275,7 +275,7 @@ function wire(){
     if(b.dataset.set!=='מאושר'&&!b.classList.contains('sure')){b.classList.add('sure');var t=b.textContent;b.textContent='בטוח? שוב';setTimeout(function(){if(b.isConnected){b.classList.remove('sure');b.textContent=t}},3000);return}
     setStatus(b.dataset.id,b.dataset.set,b)}});
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){go(b.dataset.go)}});
-  if(TAB==='settle'&&window.SETTLE)SETTLE.mount($('stRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,labels:function(){return regGroups().map(function(g){return g.trip})},regs:function(L){
+  if(TAB==='settle'&&window.SETTLE)SETTLE.mount($('stRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,saveNames:saveNames,labels:function(){return regGroups().map(function(g){return g.trip})},regs:function(L){
     var g=regGroups().filter(function(x){return x.trip===L})[0]; if(!g) return [];
     return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.orig||r.name).toLowerCase(),name:r.name,pax:paxOf(r)}})}});
   if(TAB==='tcard'&&window.TCARD)TCARD.mount($('tcRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,closed:function(){return (D&&D.closed)||[]},info:tripInfo,save:saveTrip});
