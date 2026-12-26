@@ -220,6 +220,9 @@ function render(){
     (v.src==='reg'&&+v.pax?'<span class="mvpax mvsync" title="לפי ההרשמה">'+v.pax+'</span>':
       '<select class="mvpax'+(!(+v.pax)&&!(+v.paxOv)?' mvunk':'')+'" data-i="'+i+'" aria-label="אנשים בכלי">'+(v.src==='reg'?'<option value="0">?</option>':'')+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(n===(+v.pax||+v.paxOv)?' selected':'')+'>'+n+'</option>'}).join('')+'</select>')+
     '<div class="mvbtn">'+(v.noMeal?'<span class="mvtag">🚫 לא בארוחה</span>':v.payOnly?'<span class="mvtag">💰 רק משתתף בהוצאות</span>':'')+'<button type="button" class="mpay'+(v.payOnly?' on':'')+'" data-pay="'+i+'" aria-pressed="'+!!v.payOnly+'" title="לא מביא כלום, משתתף בהוצאות">💰</button><button type="button" class="mpay'+(v.noMeal?' on':'')+'" data-nomeal="'+i+'" aria-pressed="'+!!v.noMeal+'" title="לא משתתף בארוחה">🚫</button><button type="button" data-up="'+i+'" aria-label="למעלה"'+(i?'':' disabled')+'>▲</button><button type="button" data-down="'+i+'" aria-label="למטה"'+(i<V-1?'':' disabled')+'>▼</button><button type="button" data-del="'+i+'" aria-label="הסרה">✕</button></div></div>'}).join('');
+  var rnm={};(S.ctx.regs(S.trip)||[]).forEach(function(r){rnm[r.id]=r.name});
+  var diff=L.filter(function(v){return v.src==='reg'&&v.name&&rnm[v.id]!=null&&rnm[v.id]!==v.name}).length;
+  if(diff&&S.ctx.saveNames) h+='<button type="button" class="b-ok mnames" id="mNames">🔄 לעדכן '+(diff===1?'שם אחד':diff+' שמות')+' בכל לוח הניהול</button>';
   h+='<div class="mvadd"><button type="button" id="mAdd">+ הוספת כלי</button>'+(P.removed.length?'<button type="button" id="mRestore">החזרת נרשמים שהוסרו ('+P.removed.length+')</button>':'')+'</div></div>';
   if(noFood){h+='<div class="card"><p class="m mhint">☕ בכרטיס הטיול סומן שאין עצירת אוכל, לכן אין רשימת קניות. אפשר לשנות את זה ב"כרטיס טיול לקבוצה".</p></div>';
     if(V){S.food=S.text=stage2([],0,PP,true);h+=stage2Card(esc)}S.root.innerHTML=h;wire();return}
@@ -305,7 +308,12 @@ function wire(){
   function done(){savePlan();render()}
   if(q('#mCfg')) q('#mCfg').onclick=function(){draftInit();S.view='cfg';S.tab=S.plan.menu;render();window.scrollTo(0,0)};
   var t=q('#mT'); if(t) t.onchange=function(){var x=trips()[+t.value]; if(x) open(TRIPAPI.label(x))};
-  all('.mvname',function(e){e.onchange=function(){P.list[+e.dataset.i].name=e.value.trim();done()}});
+  // שם של נרשם שמשנים כאן מתעדכן גם בכל לוח הניהול (הרשמות, משתמשים)
+  function regNames(){var m={};(S.ctx.regs(S.trip)||[]).forEach(function(r){m[r.id]=r.name});return m}
+  function pushNames(map,quiet){if(!S.ctx.saveNames||!Object.keys(map).length)return;S.ctx.saveNames(map).then(function(){if(!quiet)toast('✓ השמות עודכנו בכל לוח הניהול');render()}).catch(function(){toast('עדכון השם בלוח הניהול לא הצליח, נסה שוב בעוד כמה דקות')})}
+  all('.mvname',function(e){e.onchange=function(){var v=P.list[+e.dataset.i];v.name=e.value.trim();done();
+    if(v.src==='reg'&&v.name){var m={};m[v.id]=v.name;pushNames(m,true);toast('✓ השם עודכן גם בהרשמות')}}});
+  if(q('#mNames')) q('#mNames').onclick=function(){var rn=regNames(),m={};P.list.forEach(function(v){if(v.src==='reg'&&v.name&&rn[v.id]!=null&&rn[v.id]!==v.name)m[v.id]=v.name});pushNames(m)};
   all('select.mvpax',function(e){e.onchange=function(){var v=P.list[+e.dataset.i];if(v.src==='reg')v.paxOv=+e.value;else v.pax=+e.value;done()}});
   all('[data-up]',function(b){b.onclick=function(){var i=+b.dataset.up;if(i<1)return;var x=P.list.splice(i,1)[0];P.list.splice(i-1,0,x);done()}});
   all('[data-down]',function(b){b.onclick=function(){var i=+b.dataset.down;if(i>=P.list.length-1)return;var x=P.list.splice(i,1)[0];P.list.splice(i+1,0,x);done()}});

@@ -7,7 +7,7 @@ var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-34';
+var VERSION = 'site-35';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
@@ -55,6 +55,7 @@ function doPost(e) {
       case 'adminPrice': return json(adminPrice(d));
       case 'adminMeal': return json(adminMeal(d));
       case 'adminTrip': return json(adminTrip(d));
+      case 'adminNames': return json(adminNames(d));
       case 'adminFlag': return json(adminFlag(d));
       case 'approve': case 'reject': return json(adminAct(d.action, d.id, d.k));
     }
@@ -497,6 +498,20 @@ function adminTrip(d) {
   return { ok: true, info: tripInfoMap() };
 }
 
+/* ---------- שמות תצוגה בלוח הניהול (מפתח: מייל / טלפון / שם מקורי, באותיות קטנות) ---------- */
+function nameMap() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('NAMES') || '{}'); } catch (e) { return {}; } }
+function adminNames(d) {
+  if (verifyUser(d.idToken) !== TO) throw new Error('למנהל בלבד');
+  var m = nameMap(), src = d.map || {};
+  Object.keys(src).forEach(function (k) {
+    var key = String(k).toLowerCase().trim().slice(0, 120), v = String(src[k] == null ? '' : src[k]).trim().slice(0, 60);
+    if (!key) return; if (v) m[key] = v; else delete m[key];
+  });
+  var s = JSON.stringify(m); if (s.length > 8500) throw new Error('יותר מדי שמות');
+  PropertiesService.getScriptProperties().setProperty('NAMES', s);
+  return { ok: true, names: m };
+}
+
 /* ---------- נעילת הרשמה לטיול (כשהשיירה מלאה) ---------- */
 function closedTrips() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('CLOSED_TRIPS') || '[]'); } catch (e) { return []; }
@@ -677,6 +692,12 @@ function adminData(d) {
     var f = function (x) { return x instanceof Date ? Utilities.formatDate(x, 'Asia/Jerusalem', 'dd.MM.yy') : String(x || ''); };
     return { email: String(r[0]), name: String(r[1] || ''), first: f(r[2]), ft: r[2] instanceof Date ? r[2].getTime() : 0, last: f(r[3]), lt: r[3] instanceof Date ? r[3].getTime() : 0, days: Number(r[4]) || 1 };
   }).sort(function (a, b) { return b.lt - a.lt; });
+  // שמות תצוגה שהמנהל קבע (למשל בעברית). הנתונים המקוריים בגיליון לא משתנים
+  var NM = nameMap();
+  function nm(o, keys) { for (var i = 0; i < keys.length; i++) { var k = String(keys[i] || '').toLowerCase().trim(); if (k && NM[k]) { o.orig = o.name; o.name = NM[k]; return; } } }
+  regs.forEach(function (r) { nm(r, [r.email, r.phone, r.name]); });
+  users.forEach(function (x) { nm(x, [x.email, x.name]); });
+  st.names = NM;
   st.pending = pending.reverse(); st.live = live.reverse(); st.regList = regs; st.userList = users; st.closed = closedTrips(); st.mealCfg = mealCfg(); st.tripInfo = tripInfoMap(); st.flags = flagList(); st.dupOk = true;
   return st;
 }

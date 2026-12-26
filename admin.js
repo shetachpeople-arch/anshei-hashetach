@@ -99,7 +99,7 @@ function inbox(){
 }
 function nextSummary(){
   if(!NEXT)return '';var L=D.regList.filter(function(r){return r.trip===NEXT&&!isOff(r)}),seen={},v=0,p=0,unk=0;
-  L.forEach(function(r){var k=(r.email||r.phone||r.name).toLowerCase();if(seen[k])return;seen[k]=1;v++;var x=paxOf(r);if(x)p+=x;else unk++});
+  L.forEach(function(r){var k=(r.email||r.phone||r.orig||r.name).toLowerCase();if(seen[k])return;seen[k]=1;v++;var x=paxOf(r);if(x)p+=x;else unk++});
   return {v:v,p:p,unk:unk};
 }
 function kpi(n,l,t,hot){return '<button type="button" class="kpi'+(hot?' hot':'')+'" data-go="'+(t||'')+'"><b>'+n+'</b><span>'+l+'</span></button>'}
@@ -131,12 +131,12 @@ function regGroups(){
   var g={};
   D.regList.forEach(function(r){(g[r.trip]=g[r.trip]||{trip:r.trip,end:r.end||'',past:r.past,list:[]}).list.push(r)});
   var G=Object.keys(g).map(function(k){var x=g[k];x.list.sort(function(a,b){return a.t-b.t});
-    var n=0,seen={};x.list.forEach(function(r){r.dup=false;if(isOff(r)){r.n=0;return}var k=(r.email||r.phone||r.name).toLowerCase();if(seen[k]){r.dup=true;r.n=0;return}seen[k]=1;r.n=++n});x.act=n;return x});
+    var n=0,seen={};x.list.forEach(function(r){r.dup=false;if(isOff(r)){r.n=0;return}var k=(r.email||r.phone||r.orig||r.name).toLowerCase();if(seen[k]){r.dup=true;r.n=0;return}seen[k]=1;r.n=++n});x.act=n;return x});
   return G.sort(function(a,b){if(a.past!==b.past)return a.past?1:-1;return a.past?(b.end<a.end?-1:1):(a.end<b.end?-1:1)});
 }
 function regCard(r){var off=isOff(r), fl=flagOf(r.email,r.phone), px=paxOf(r), isNew=!off&&r.t>PREV.regs;
   var sk=[r.name,r.phone,r.plate,r.email,r.vehicle].join(' ').toLowerCase();
-  return '<div class="card reg'+(off?' off':'')+(fl?(fl.n>1?' flag2':' flag1'):'')+(isNew?' isnew':'')+'" data-s="'+esc(sk)+'">'+flagBadge(fl)+'<div class="row" style="border:0;padding:0 0 6px"><span style="display:flex;gap:10px;align-items:center">'+(off||r.dup?'':'<i class="num">'+r.n+'</i>')+'<span><b style="font-size:16px">'+esc(r.name)+(isNew?' <span class="tag new">חדש</span>':'')+'</b><small>נרשם '+esc(r.date)+'</small></span></span>'+(off?'':'<span class="pax'+(px?'':' unk')+'">'+(px?'👥 '+px:'👥 ?')+'</span>')+'</div>'+
+  return '<div class="card reg'+(off?' off':'')+(fl?(fl.n>1?' flag2':' flag1'):'')+(isNew?' isnew':'')+'" data-s="'+esc(sk)+'">'+flagBadge(fl)+'<div class="row" style="border:0;padding:0 0 6px"><span style="display:flex;gap:10px;align-items:center">'+(off||r.dup?'':'<i class="num">'+r.n+'</i>')+'<span><b style="font-size:16px">'+esc(r.name)+(r.orig?' <small class="m">('+esc(r.orig)+')</small>':'')+(isNew?' <span class="tag new">חדש</span>':'')+'</b><small>נרשם '+esc(r.date)+'</small></span></span>'+(off?'':'<span class="pax'+(px?'':' unk')+'">'+(px?'👥 '+px:'👥 ?')+'</span>')+'</div>'+
     (off?'<span class="tag exp">'+esc(r.status)+'</span>':(r.dup?'<span class="tag exp">הרשמה כפולה: אותו אדם כבר רשום לטיול הזה</span>':''))+
     '<div class="m" style="font-size:13px;color:var(--muted)">'+esc(vehOf(r))+(r.plate?' · '+esc(r.plate):'')+(r.email?' · '+esc(r.email):'')+'</div>'+
     '<div class="acts" style="margin-top:8px">'+(r.phone?'<a class="b-g" href="tel:'+esc(r.phone)+'">התקשרות</a><a class="b-wa" href="https://wa.me/'+intl(r.phone)+'" target="_blank" rel="noopener">וואטסאפ</a>':'')+
@@ -277,11 +277,11 @@ function wire(){
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){go(b.dataset.go)}});
   if(TAB==='settle'&&window.SETTLE)SETTLE.mount($('stRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,labels:function(){return regGroups().map(function(g){return g.trip})},regs:function(L){
     var g=regGroups().filter(function(x){return x.trip===L})[0]; if(!g) return [];
-    return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.name).toLowerCase(),name:r.name,pax:paxOf(r)}})}});
+    return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.orig||r.name).toLowerCase(),name:r.name,pax:paxOf(r)}})}});
   if(TAB==='tcard'&&window.TCARD)TCARD.mount($('tcRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,closed:function(){return (D&&D.closed)||[]},info:tripInfo,save:saveTrip});
-  if(TAB==='meal'&&window.MEAL)MEAL.mount($('mealRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,info:tripInfo,saveTrip:saveTrip,cfg:D&&D.mealCfg,saveCfg:function(c){return post({action:'adminMeal',idToken:AUTH.get().t,cfg:c}).then(function(j){if(D)D.mealCfg=j.cfg;return j.cfg})},regs:function(L){
+  if(TAB==='meal'&&window.MEAL)MEAL.mount($('mealRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,info:tripInfo,saveTrip:saveTrip,saveNames:saveNames,cfg:D&&D.mealCfg,saveCfg:function(c){return post({action:'adminMeal',idToken:AUTH.get().t,cfg:c}).then(function(j){if(D)D.mealCfg=j.cfg;return j.cfg})},regs:function(L){
     var g=regGroups().filter(function(x){return x.trip===L})[0]; if(!g) return [];
-    return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.name).toLowerCase(),name:r.name,veh:vehOf(r),pax:paxOf(r)}})}});
+    return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.orig||r.name).toLowerCase(),name:r.name,veh:vehOf(r),pax:paxOf(r)}})}});
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
   if($('regQ')){$('regQ').oninput=function(){Q=this.value;applyQ()};applyQ()}
   if($('userQ')){$('userQ').oninput=function(){UQ=this.value;applyUQ()};applyUQ()}
@@ -331,6 +331,11 @@ function wire(){
 // כפתור "אחורה" בטלפון: חוזר ללשונית הקודמת / סוגר חלון פתוח, ולא יוצא מלוח הניהול
 // פרטי טיול שנשמרו (מפגש, שעות, מסלול...) לפי תאריך
 function tripInfo(){return (D&&D.tripInfo)||{}}
+// שמות תצוגה לכל לוח הניהול (נשמרים בשרת). אחרי שמירה מעדכנים את השמות שכבר נטענו
+function saveNames(map){return post({action:'adminNames',idToken:AUTH.get().t,map:map}).then(function(j){
+  if(D){D.names=j.names;function ap(o,keys){for(var i=0;i<keys.length;i++){var k=String(keys[i]||'').toLowerCase().trim();if(k&&j.names[k]){if(!o.orig)o.orig=o.name;o.name=j.names[k];return}}}
+    (D.regList||[]).forEach(function(r){ap(r,[r.email,r.phone,r.orig||r.name])});(D.userList||[]).forEach(function(u){ap(u,[u.email,u.orig||u.name])})}
+  return j.names})}
 function saveTrip(date,info){return post({action:'adminTrip',idToken:AUTH.get().t,date:date,info:info}).then(function(j){if(D)D.tripInfo=j.info;return j.info})}
 var TABS=['home','pending','ads','regs','users','prices','meal','tcard','settle'];
 function go(t){if(t===TAB)return;TAB=t;history.pushState({tab:t},'','#'+t);if(D)draw();window.scrollTo(0,0)}
