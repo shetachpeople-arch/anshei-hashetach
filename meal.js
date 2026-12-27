@@ -46,7 +46,7 @@ var MENUS={
       'בסוף: לנקות את המחבת כשהיא עוד חמה, לאסוף את כל הזבל. משאירים את השטח נקי.']},
   schnitzel:{name:'ארוחת שניצל',ic:'🍗',
     items:[
-      I('חזה עוף',0.25,'p',1,0.5,'ק"ג','בשר / עוף',45),
+      I('שניצל פרוס',0.25,'p',1,0.5,'ק"ג','בשר / עוף',45),
       I('ביצים',1,'p',3,1,'יח\'','בשר / עוף',1.5),
       I('פירורי לחם',1,'t',1,1,'חבילות','סופר',8),
       I('מלפפונים',1,'p',3,1,'יח\'','ירקות',1.5),
@@ -63,11 +63,11 @@ var MENUS={
       I('מלפפון חמוץ',1,'s6',1,1,'קופסאות','סלטים מוכנים',12),
       I('מלח',1,'t',1,1,'שקיות','סופר',5),
       I('פלפל שחור',1,'t',1,1,'שקיות','סופר',8),
-      I('פיצוחים מגוון',1,'t',1,1,'יח\'','סופר',50)],
+      I('פיצוחים ונשנושים',1,'t',1,1,'יח\'','סופר',50)],
     gear:function(P,B){return [['קערות לציפוי (ביצה, פירורים)',2],['מגשים לשניצלים מוכנים',Math.max(2,B)],['נייר סופג (גלילים)',Math.max(2,Math.ceil(P/15))],['מלקחיים (אחד לכל עמדה)',B]]},
     rate:{per:6,min:7,label:'זמן טיגון משוער'},
     plan:[
-      'החזה, הביצים ופירורי הלחם נוסעים בצידנית עם קרח. השניצלים מוכנים בשטח.',
+      'השניצל הפרוס, הביצים ופירורי הלחם נוסעים בצידנית עם קרח. השניצלים מוכנים בשטח.',
       'בשטח: להעמיד את הגזיות במקום ישר ומוגן מרוח, רחוק מהכלים.',
       'עמדת ציפוי: קערה עם ביצים טרופות (עם מלח ופלפל), קערה עם פירורי לחם. טובלים בביצה, אחר כך בפירורים, ומניחים במגש.',
       'בזמן שמצפים, מישהו אחר חותך ירקות לסלט.',
@@ -83,10 +83,13 @@ function setN(){return +cfg().set||6}
 function gasCost(){var g=cfg().gas;return g===0?0:(+g||40)}
 function stationN(){return +cfg().station||10}
 function assumeN(){return +cfg().assume||2}
+// שמות שהשתנו בברירת המחדל: מתעדכנים גם ברשימות שמורות (כדי שלא יופיעו פעמיים)
+var RENAME={'חזה עוף':'שניצל פרוס','פיצוחים מגוון':'פיצוחים ונשנושים'};
+function rn(x){return RENAME[x.n]?Object.assign({},x,{n:RENAME[x.n]}):x}
 function defItems(k){return k==='common'?COMMON:MENUS[k].items}
 // רשימה שמורה בהגדרות גוברת, אבל פריטי ברירת מחדל חדשים נוספים אליה לבד (אלא אם נמחקו במפורש בהגדרות)
 function itemsOf(k){var m=cfg().menus;if(!(m&&m[k]&&m[k].length))return defItems(k);
-  var have={},del=((cfg().deleted||{})[k])||[],out=m[k].slice();out.forEach(function(x){have[x.n]=1});
+  var have={},del=((cfg().deleted||{})[k])||[],out=m[k].map(rn);out.forEach(function(x){have[x.n]=1});
   defItems(k).forEach(function(x){if(!have[x.n]&&del.indexOf(x.n)<0)out.push(x)});return out}
 function planOf(k){var m=cfg().plan;return m&&m[k]&&m[k].length?m[k]:MENUS[k].plan}
 function gearCfg(){var g=cfg().gear||{};return {rm:g.rm||[],ov:g.ov||{},add:g.add||[]}}
