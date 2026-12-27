@@ -277,11 +277,11 @@ function wire(){
   [].forEach.call(app.querySelectorAll('[data-go]'),function(b){if(b.dataset.go)b.onclick=function(){go(b.dataset.go)}});
   if(TAB==='settle'&&window.SETTLE)SETTLE.mount($('stRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,saveNames:saveNames,labels:function(){return regGroups().map(function(g){return g.trip})},regs:function(L){
     var nL=String(L).replace(/\s+/g,' ').trim(), g=regGroups().filter(function(x){return String(x.trip).replace(/\s+/g,' ').trim()===nL})[0]; if(!g) return [];
-    return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.orig||r.name).toLowerCase(),name:r.name,pax:paxOf(r)}})}});
+    return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.orig||r.name).toLowerCase(),name:r.name,pax:paxOf(r),phone:r.phone||''}})}});
   if(TAB==='tcard'&&window.TCARD)TCARD.mount($('tcRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,closed:function(){return (D&&D.closed)||[]},info:tripInfo,save:saveTrip});
   if(TAB==='meal'&&window.MEAL)MEAL.mount($('mealRoot'),{trips:ALLTRIPS,esc:esc,toast:toast,info:tripInfo,saveTrip:saveTrip,saveNames:saveNames,cfg:D&&D.mealCfg,saveCfg:function(c){return post({action:'adminMeal',idToken:AUTH.get().t,cfg:c}).then(function(j){if(D)D.mealCfg=j.cfg;return j.cfg})},regs:function(L){
     var nL=String(L).replace(/\s+/g,' ').trim(), g=regGroups().filter(function(x){return String(x.trip).replace(/\s+/g,' ').trim()===nL})[0]; if(!g) return [];
-    return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.orig||r.name).toLowerCase(),name:r.name,veh:vehOf(r),pax:paxOf(r)}})}});
+    return g.list.filter(function(r){return !isOff(r)&&!r.dup}).map(function(r){return {id:(r.email||r.phone||r.orig||r.name).toLowerCase(),name:r.name,veh:vehOf(r),pax:paxOf(r),phone:r.phone||''}})}});
   if($('tripF'))$('tripF').onchange=function(){tripF=this.value;draw()};
   if($('regQ')){$('regQ').oninput=function(){Q=this.value;applyQ()};applyQ()}
   if($('userQ')){$('userQ').oninput=function(){UQ=this.value;applyUQ()};applyUQ()}

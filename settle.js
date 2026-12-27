@@ -13,8 +13,8 @@ function planKey(L){var n=norm(L);try{if(localStorage.getItem('tripPlan:'+L))ret
 function plan(L){try{return JSON.parse(localStorage.getItem(planKey(L)))||null}catch(e){return null}}
 // מקור: סדר הנסיעה מהתכנון, אחרת ההרשמות. כלי חדש נכנס לסוף, מה שכבר הוזן נשמר
 function source(L){var p=plan(L);
-  if(p&&p.list&&p.list.length) return p.list.map(function(v){return {id:v.id,name:v.name||'',pax:+v.pax||+v.paxOv||0,noMeal:!!v.noMeal}});
-  return (S.ctx.regs(L)||[]).map(function(r){return {id:r.id,name:r.name,pax:+r.pax||0}})}
+  if(p&&p.list&&p.list.length) return p.list.map(function(v){return {id:v.id,name:v.name||'',pax:+v.pax||+v.paxOv||0,noMeal:!!v.noMeal,phone:v.phone||''}});
+  return (S.ctx.regs(L)||[]).map(function(r){return {id:r.id,name:r.name,pax:+r.pax||0,phone:r.phone||''}})}
 // כל הטיולים: הקרובים מהיומן + טיולים שעברו (מההרשמות ומתכנונים שמורים), החדש למעלה
 function dateOf(L){var m=String(L).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})\s*$/);return m?m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2):''}
 function nameOf(L){return String(L).split(' · ')[0].trim()}
@@ -30,8 +30,8 @@ function pick(){var today=TRIPAPI.today(),best=0;S.list.forEach(function(x,i){if
 // full=true (כפתור "רענון מהתכנון"): גם מספר האנשים וסימון "לא בארוחה" לפי התכנון
 function sync(full){var src=source(S.L),old={},out=[],seen={};S.st.rows.forEach(function(r){old[r.id]=r});
   src.forEach(function(r){var o=old[r.id];seen[r.id]=1;
-    if(o){if(r.name)o.name=r.name;if(full){if(r.pax)o.pax=r.pax;o.noMeal=!!r.noMeal}out.push(o)}
-    else out.push({id:r.id,name:r.name,pax:r.pax||2,spent:'',absent:false,noMeal:!!r.noMeal})});
+    if(o){if(r.name)o.name=r.name;if(r.phone)o.phone=r.phone;if(full){if(r.pax)o.pax=r.pax;o.noMeal=!!r.noMeal}out.push(o)}
+    else out.push({id:r.id,name:r.name,pax:r.pax||2,spent:'',absent:false,noMeal:!!r.noMeal,phone:r.phone||''})});
   // מה שלא בתכנון: כלי שנוסף כאן ידנית, או כלי שכבר הוזן לו סכום, נשאר בסוף
   S.st.rows.forEach(function(r){if(!seen[r.id]&&(/^m\d+$/.test(r.id)||(r.spent!==''&&r.spent!=null)))out.push(r)});
   S.st.rows=out}
@@ -72,6 +72,7 @@ function render(){
     '<p class="m mhint">לכל כלי: כמה הוציא בפועל וכמה אנשים הגיעו. הכלים נלקחים מסדר הנסיעה בתכנון הטיול.</p></div>';
   h+='<div class="card">'+(R.length?'':'<p class="m mhint">אין כלים לטיול הזה. אפשר להוסיף ידנית.</p>')+R.map(function(r,i){
     return '<div class="strow'+(r.absent?' stoff':'')+'"><div class="sthead"><input class="stname" data-i="'+i+'" value="'+esc(r.name)+'" placeholder="שם"><label class="stabs"><input type="checkbox" data-abs="'+i+'"'+(r.absent?' checked':'')+'> לא הגיע</label></div>'+
+      (r.phone?'<a class="mvph" href="https://wa.me/'+(function(p){p=String(p).replace(/\D/g,'');return p.charAt(0)==='0'?'972'+p.slice(1):p})(r.phone)+'" target="_blank" rel="noopener">💬 '+esc(r.phone)+'</a>':'')+
       (r.absent?'':'<label class="stabs stnm"><input type="checkbox" data-nm="'+i+'"'+(r.noMeal?' checked':'')+'> 🚫 לא השתתף בארוחה</label>')+
       (r.absent||r.noMeal?'':'<div class="stin"><label>הוציא ₪<input type="number" min="0" step="any" inputmode="decimal" data-sp="'+i+'" value="'+esc(String(r.spent))+'" placeholder="0"></label>'+
       '<label>אנשים בכלי<select data-px="'+i+'">'+[1,2,3,4,5].map(function(n){return '<option'+(n===+r.pax?' selected':'')+'>'+n+'</option>'}).join('')+'</select></label></div>')+'</div>'}).join('')+

@@ -122,14 +122,15 @@ function sync(){
   var regs=S.ctx.regs(S.trip), ids={}, P=S.plan;
   regs.forEach(function(r){ids[r.id]=r});
   P.list=P.list.filter(function(v){return v.src!=='reg'||ids[v.id]});
-  P.list.forEach(function(v){if(v.src==='reg'){v.pax=ids[v.id].pax||0; if(!v.name) v.name=ids[v.id].name; v.veh=ids[v.id].veh}});
+  P.list.forEach(function(v){if(v.src==='reg'){v.pax=ids[v.id].pax||0; if(!v.name) v.name=ids[v.id].name; v.veh=ids[v.id].veh; v.phone=ids[v.id].phone||v.phone||''}});
   var have={};P.list.forEach(function(v){have[v.id]=1});
-  regs.forEach(function(r){if(!have[r.id]&&P.removed.indexOf(r.id)<0)P.list.push({id:r.id,src:'reg',name:r.name,veh:r.veh,pax:r.pax||0})});
+  regs.forEach(function(r){if(!have[r.id]&&P.removed.indexOf(r.id)<0)P.list.push({id:r.id,src:'reg',name:r.name,veh:r.veh,pax:r.pax||0,phone:r.phone||''})});
 }
 function ed(){var e=S.plan.ed[S.plan.menu];if(!e)e=S.plan.ed[S.plan.menu]={ov:{},rm:[],add:[]};return e}
 // אנשים בכלי: לפי ההרשמה. מי שלא ציין: מה שבחרת ידנית, ואם לא בחרת, מחושב כ-2
 function paxOf(v){return +v.pax||+v.paxOv||assumeN()}
 function unknown(){return S.plan.list.filter(function(v){return !(+v.pax)&&!(+v.paxOv)}).length}
+function waN(p){p=String(p||'').replace(/\D/g,'');return p.charAt(0)==='0'?'972'+p.slice(1):p}
 function people(){return S.plan.list.reduce(function(a,v){return a+paxOf(v)},0)}
 // אנשים שמשתתפים בארוחה (בלי כלים שסומנו 🚫)
 function mealPeople(){return S.plan.list.reduce(function(a,v){return a+(v.noMeal?0:paxOf(v))},0)}
@@ -216,7 +217,7 @@ function render(){
   h+='<div class="card"><h2>🚙 כלים לפי סדר נסיעה <small class="mcnt">'+V+' כלים · '+people()+' אנשים'+(mealPeople()<people()?' · '+mealPeople()+' בארוחה':'')+'</small></h2>'+
     (unk?'<p class="m mhint">'+(unk===1?'כלי אחד לא ציין':unk+' כלים לא ציינו')+' כמה מגיעים (מסומן ?). בחישוב נספרים '+assumeN()+' בכלי. אפשר לבחור מספר ידנית.</p>':'');
   if(!V) h+='<p class="m mhint">עדיין אין נרשמים לטיול הזה. אפשר להוסיף כלים ידנית.</p>';
-  h+=L.map(function(v,i){return '<div class="mveh" data-i="'+i+'"><i class="num">'+(i+1)+'</i><div class="mvin"><input class="mvname" data-i="'+i+'" value="'+esc(v.name||'')+'" placeholder="שם הנהג"><small>'+esc(v.veh||(v.src==='manual'?'נוסף ידנית':''))+'</small></div>'+
+  h+=L.map(function(v,i){return '<div class="mveh" data-i="'+i+'"><i class="num">'+(i+1)+'</i><div class="mvin"><input class="mvname" data-i="'+i+'" value="'+esc(v.name||'')+'" placeholder="שם הנהג"><small>'+esc(v.veh||(v.src==='manual'?'נוסף ידנית':''))+'</small>'+(v.phone?'<a class="mvph" href="https://wa.me/'+waN(v.phone)+'" target="_blank" rel="noopener">💬 '+esc(v.phone)+'</a>':'')+'</div>'+
     (v.src==='reg'&&+v.pax?'<span class="mvpax mvsync" title="לפי ההרשמה">'+v.pax+'</span>':
       '<select class="mvpax'+(!(+v.pax)&&!(+v.paxOv)?' mvunk':'')+'" data-i="'+i+'" aria-label="אנשים בכלי">'+(v.src==='reg'?'<option value="0">?</option>':'')+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(n===(+v.pax||+v.paxOv)?' selected':'')+'>'+n+'</option>'}).join('')+'</select>')+
     '<div class="mvbtn">'+(v.noMeal?'<span class="mvtag">🚫 לא בארוחה</span>':v.payOnly?'<span class="mvtag">💰 רק משתתף בהוצאות</span>':'')+'<button type="button" class="mpay'+(v.payOnly?' on':'')+'" data-pay="'+i+'" aria-pressed="'+!!v.payOnly+'" title="לא מביא כלום, משתתף בהוצאות">💰</button><button type="button" class="mpay'+(v.noMeal?' on':'')+'" data-nomeal="'+i+'" aria-pressed="'+!!v.noMeal+'" title="לא משתתף בארוחה">🚫</button><button type="button" data-up="'+i+'" aria-label="למעלה"'+(i?'':' disabled')+'>▲</button><button type="button" data-down="'+i+'" aria-label="למטה"'+(i<V-1?'':' disabled')+'>▼</button><button type="button" data-del="'+i+'" aria-label="הסרה">✕</button></div></div>'}).join('');
