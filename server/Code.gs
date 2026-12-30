@@ -34,6 +34,7 @@ function doPost(e) {
   try {
     if (!e.postData || e.postData.contents.length > 12000000) throw new Error('size');
     var d = JSON.parse(e.postData.contents);
+    if (!d.idToken && e.parameter && e.parameter.idToken) d.idToken = e.parameter.idToken; // חיבור צוצי: המפתח מגיע בכתובת
     switch (d.action) {
       case 'listing': return json(newListing(d));
       case 'get': return json(getMine(d));
