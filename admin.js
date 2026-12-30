@@ -103,6 +103,21 @@ function nextSummary(){
   return {v:v,p:p,unk:unk};
 }
 function kpi(n,l,t,hot){return '<button type="button" class="kpi'+(hot?' hot':'')+'" data-go="'+(t||'')+'"><b>'+n+'</b><span>'+l+'</span></button>'}
+// הודעה מוכנה לוואטסאפ: תבנית לפי הטיול הקרוב, עריכה חופשית, שליחה בלחיצה
+function waText(kind){
+  var trip=NEXT||'הטיול הקרוב', info={}, ti=tripInfo();
+  Object.keys(ti).forEach(function(d){if(trip.indexOf(d.slice(8,10)+'.'+d.slice(5,7))>=0)info=ti[d]});
+  if(kind==='reg')return '🚙 אנשי השטח, ההרשמה נפתחה!\n'+trip+'\n'+(info.area?'אזור: '+info.area+'\n':'')+(info.gather?'מפגש: '+info.gather+'\n':'')+'להרשמה: https://anshei-hashetach.onrender.com/register.html\nיוצאים יחד, חוזרים יחד 💪';
+  if(kind==='settle')return '💰 אנשי השטח, סגירת חשבון מהטיול\nההתחשבנות מוכנה. מי שצריך להעביר, בבקשה להעביר בהקדם למי שהוציא.\nתודה לכולם, היה טיול מעולה! 🚙';
+  return '🚙 תזכורת טיול — אנשי השטח\n'+trip+'\n'+(info.meet?'📍 נקודת מפגש: '+info.meet+'\n':'')+(info.gather?'🕐 התכנסות: '+info.gather+'\n':'')+(info.depart?'🏁 יציאה: '+info.depart+'\n':'')+(info.gear?'🎒 ציוד חובה: '+info.gear+'\n':'')+'לא לשכוח: מים, דלק מלא, מכשיר קשר טעון.\nיוצאים יחד, חוזרים יחד 💪';
+}
+function waCard(){
+  return '<div class="card"><h2>💬 הודעה לוואטסאפ</h2>'+
+  '<div class="acts" style="margin-bottom:8px"><button type="button" class="b-g" data-wa="remind">תזכורת טיול</button><button type="button" class="b-g" data-wa="reg">הרשמה נפתחה</button><button type="button" class="b-g" data-wa="settle">התחשבנות</button></div>'+
+  '<textarea id="waMsg" rows="7" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #ccc;border-radius:10px">'+esc(waText('remind'))+'</textarea>'+
+  '<div class="acts" style="margin-top:8px"><button type="button" class="b-wa" id="waGroup">שליחה לקבוצה</button><button type="button" class="b-g" id="waShare">שיתוף…</button><button type="button" class="b-g" id="waCopy">העתקה</button></div>'+
+  '<p class="m mhint">"שליחה לקבוצה" מעתיק את ההודעה ופותח את קבוצת הוואטסאפ — רק להדביק ולשלוח.</p></div>';
+}
 function home(){
   var A=D.ads||{}, K={buy_click:'לחיצות "לקנייה"',seller_whatsapp:'פניות למוכרים'}, cl='';
   Object.keys(K).forEach(function(k){var r=(D.clicks||[]).filter(function(x){return x.kind===k}).slice(0,10); if(r.length)cl+='<h2 style="margin-top:6px">'+K[k]+'</h2>'+r.map(function(x){return '<div class="row"><span>'+esc(x.item)+'</span><b>'+x.n+'</b></div>'}).join('')});
@@ -287,6 +302,11 @@ function wire(){
   if($('regQ')){$('regQ').oninput=function(){Q=this.value;applyQ()};applyQ()}
   if($('userQ')){$('userQ').oninput=function(){UQ=this.value;applyUQ()};applyUQ()}
   [].forEach.call(app.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){var G=regGroups().filter(function(x){return !tripF||x.trip===tripF});copyList(G[+b.dataset.copy])}});
+
+  [].forEach.call(app.querySelectorAll('[data-wa]'),function(b){b.onclick=function(){$('waMsg').value=waText(b.dataset.wa)}});
+  if($('waCopy'))$('waCopy').onclick=function(){navigator.clipboard.writeText($('waMsg').value).then(function(){toast('✓ ההודעה הועתקה')})};
+  if($('waGroup'))$('waGroup').onclick=function(){navigator.clipboard.writeText($('waMsg').value).catch(function(){});window.open('https://chat.whatsapp.com/Cq5MzI6njIgBBiydEVZkpB','_blank','noopener');toast('ההודעה הועתקה — הדבק בקבוצה ושלח')};
+  if($('waShare'))$('waShare').onclick=function(){var x=$('waMsg').value;if(navigator.share){navigator.share({text:x}).catch(function(){})}else window.open('https://wa.me/?text='+encodeURIComponent(x),'_blank','noopener')};
   if($('copyBotKey'))$('copyBotKey').onclick=function(){var t=AUTH.get()&&AUTH.get().t;if(!t){toast('צריך להתחבר מחדש');return}navigator.clipboard.writeText(t).then(function(){toast('✓ המפתח הועתק. הדבק אותו בקישור המאובטח של צוצי')}).catch(function(){prompt('העתק את המפתח:',t)})};
   if($('seenAll'))$('seenAll').onclick=function(){markSeen('regs');markSeen('users');PREV.regs=SEEN.regs;PREV.users=SEEN.users;draw();toast('✓ סומן כנקרא')};
   [].forEach.call(app.querySelectorAll('[data-flag]'),function(b){b.onclick=function(){flagSheet(regBy(b.dataset.flag))}});
