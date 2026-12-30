@@ -110,7 +110,8 @@ function home(){
     kpi(D.pending.length,'ממתינות לאישור','pending',D.pending.length>0)+kpi(D.live.length,'מודעות באוויר','ads')+kpi(D.regs,'הרשמות לטיולים','regs')+
     kpi(D.users,'משתמשים רשומים','users')+kpi(D.newWeek,'חדשים השבוע','users')+kpi(D.activeWeek,'פעילים השבוע','users')+'</div></div>'+
     (D.trips&&D.trips.length?'<div class="card"><h2>הרשמות לפי טיול</h2>'+D.trips.map(function(t){return '<div class="row"><span>'+esc(t.trip)+'</span><b>'+t.n+'</b></div>'}).join('')+'</div>':'')+
-    '<div class="card">'+(cl||'<h2>לחיצות</h2><p class="empty">עדיין אין לחיצות.</p>')+'</div>';
+    '<div class="card">'+(cl||'<h2>לחיצות</h2><p class="empty">עדיין אין לחיצות.</p>')+'</div>'+
+    '<div class="card"><h2>חיבור לצוצי</h2><p class="empty">מעתיק את מפתח החיבור של המנהל, כדי שצוצי יוכל לקרוא הרשמות ולעזור בניהול הטיולים. מדביקים אותו רק בקישור המאובטח שצוצי שולח, לא בצ׳אט.</p><button type="button" class="b-ok" id="copyBotKey">העתקת מפתח החיבור</button></div>';
 }
 
 function adCard(x,mode){
@@ -286,6 +287,7 @@ function wire(){
   if($('regQ')){$('regQ').oninput=function(){Q=this.value;applyQ()};applyQ()}
   if($('userQ')){$('userQ').oninput=function(){UQ=this.value;applyUQ()};applyUQ()}
   [].forEach.call(app.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){var G=regGroups().filter(function(x){return !tripF||x.trip===tripF});copyList(G[+b.dataset.copy])}});
+  if($('copyBotKey'))$('copyBotKey').onclick=function(){var t=AUTH.get()&&AUTH.get().t;if(!t){toast('צריך להתחבר מחדש');return}navigator.clipboard.writeText(t).then(function(){toast('✓ המפתח הועתק. הדבק אותו בקישור המאובטח של צוצי')}).catch(function(){prompt('העתק את המפתח:',t)})};
   if($('seenAll'))$('seenAll').onclick=function(){markSeen('regs');markSeen('users');PREV.regs=SEEN.regs;PREV.users=SEEN.users;draw();toast('✓ סומן כנקרא')};
   [].forEach.call(app.querySelectorAll('[data-flag]'),function(b){b.onclick=function(){flagSheet(regBy(b.dataset.flag))}});
   [].forEach.call(app.querySelectorAll('[data-uflag]'),function(b){b.onclick=function(){var u=D.userList[+b.dataset.uflag];flagSheet({email:u.email,name:u.name})}});
