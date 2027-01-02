@@ -70,12 +70,14 @@ function draw(){
     '<button type="button" class="tstep" data-go="tcard"><i>1</i><span><b>כרטיס טיול לקבוצה</b><small>לפני ההרשמה: אזור, שעות וקישור להרשמה</small></span></button>'+
     '<button type="button" class="tstep" data-go="meal"><i>2</i><span><b>תכנון טיול ורשימת אוכל</b><small>לנרשמים: סדר נסיעה, נקודת מפגש, מסלול ומי מביא מה</small></span></button>'+
     '<button type="button" class="tstep" data-go="settle"><i>3</i><span><b>סגירת חשבון</b><small>אחרי הטיול: כמה כל אחד הוציא ומי מעביר למי</small></span></button>'+
-    '<p class="m mhint">בכל שלב אפשר לבחור גם טיולים קודמים, וכל מה ששמרת נשאר.</p></div>'+home();
+    '<p class="m mhint">בכל שלב אפשר לבחור גם טיולים קודמים, וכל מה ששמרת נשאר.</p></div>'+
+    '<button type="button" class="tstep pbtn" data-go="people"><i>👥</i><span><b>הנרשמים שלי</b><small>כל מי שנרשם לטיולים: פרטים, עריכה וסימון מי שהבריז</small></span></button>'+home();
   if(TAB==='pending') h+=pending();
   if(TAB==='ads') h+=ads();
   if(TAB==='regs') h+=lockCard()+laterCard()+regs();
   if(TAB==='users') h+=users();
   if(TAB==='prices') h+=pricesTab();
+  if(TAB==='people') h+=peopleTab();
   if(TAB==='meal') h+='<div id="mealRoot"></div>';
   if(TAB==='tcard') h+='<div id="tcRoot"></div>';
   if(TAB==='settle') h+='<div id="stRoot"></div>';
@@ -210,14 +212,57 @@ function flagSheet(p){
     '<p class="m">כמה פעמים הבריז מטיול? כל הרשמה שלו תסומן בצבע בלוח, ובמייל ההרשמה יופיע סימון.</p>'+
     '<div class="nsel">'+[0,1,2,3].map(function(n){return '<button type="button" data-n="'+n+'" class="'+(Math.min(fl.n,3)===n?'on':'')+'">'+(n===0?'ללא סימון':n===3?'3+':n)+'</button>'}).join('')+'</div>'+
     '<textarea id="fnote" rows="2" maxlength="300" placeholder="הערה לעצמך (לא חובה), למשל: לא הגיע לטיול בצאלים">'+esc(fl.note||'')+'</textarea>'+
+    '<label class="fblock"><input type="checkbox" id="fblock"'+(fl.block?' checked':'')+'> 🚫 לחסום הרשמה לטיולים הבאים</label>'+
     '<div class="acts"><button class="b-ok" id="fgo">שמירה</button><button class="b-g" id="fcl">חזרה</button></div></div>';
   document.body.appendChild(w); history.pushState({sheet:1},'');
   var n=fl.n>3?fl.n:Math.min(fl.n,3);
   [].forEach.call(w.querySelectorAll('[data-n]'),function(b){b.onclick=function(){n=+b.dataset.n;[].forEach.call(w.querySelectorAll('[data-n]'),function(x){x.classList.toggle('on',x===b)})}});
   function close(){if(history.state&&history.state.sheet)history.back();else w.remove()} w.onclick=function(e){if(e.target===w)close()}; w.querySelector('#fcl').onclick=close;
   w.querySelector('#fgo').onclick=function(){var b=this;b.disabled=true;
-    post({action:'adminFlag',idToken:AUTH.get().t,email:p.email,phone:p.phone,name:p.name,n:n,note:w.querySelector('#fnote').value.trim()})
-    .then(function(j){D.flags=j.flags;close();draw();toast(n?'⚑ המשתתף סומן':'הסימון הוסר')}).catch(function(e){b.disabled=false;toast('לא הצלחנו לשמור ('+e.message+')')})};
+    post({action:'adminFlag',idToken:AUTH.get().t,email:p.email,phone:p.phone,name:p.name,n:n,note:w.querySelector('#fnote').value.trim(),block:w.querySelector('#fblock').checked})
+    .then(function(j){D.flags=j.flags;close();draw();toast(n||w.querySelector('#fblock').checked?'⚑ המשתתף סומן':'הסימון הוסר')}).catch(function(e){b.disabled=false;toast('לא הצלחנו לשמור ('+e.message+')')})};
+}
+// ---------- הנרשמים שלי: כל מי שנרשם לטיולים, לפי אדם ----------
+var PQ='', PF='all';
+function waLink(p){p=String(p||'').replace(/\D/g,'');return 'https://wa.me/'+(p.charAt(0)==='0'?'972'+p.slice(1):p)}
+function people(){var m={},L=[];(D.regList||[]).forEach(function(r){var k=String(r.email||'').toLowerCase()||digits(r.phone)||r.name;if(!k)return;
+    var P=m[k];if(!P){P=m[k]={k:k,email:r.email,phone:r.phone,name:r.name,orig:r.orig,veh:vehOf(r),make:r.make,model:r.model,plate:r.plate,trips:[],t:r.t};L.push(P)}
+    P.trips.push({trip:r.trip,off:isOff(r),date:r.date});});
+  L.forEach(function(P){P.fl=flagOf(P.email,P.phone)});return L}
+function peopleTab(){var L=people(),nf=L.filter(function(P){return P.fl}).length;
+  var h='<input type="search" class="f srch" id="pplQ" placeholder="חיפוש לפי שם, טלפון או כלי" value="'+esc(PQ)+'">'+
+    '<div class="mseg pfil" role="group"><button type="button" data-pf="all" aria-pressed="'+(PF==='all')+'">כולם ('+L.length+')</button><button type="button" data-pf="flag" aria-pressed="'+(PF==='flag')+'">⚠️ מסומנים ('+nf+')</button></div>';
+  var list=L.filter(function(P){return PF!=='flag'||P.fl});
+  if(!list.length) return h+'<div class="card"><p class="empty">'+(PF==='flag'?'אין מסומנים.':'עדיין אין נרשמים.')+'</p></div>';
+  return h+list.map(function(P,i){var fl=P.fl,cls=fl?(fl.block?' pblock':' pflag'):'';
+    var srch=(P.name+' '+(P.orig||'')+' '+P.phone+' '+P.email+' '+P.veh+' '+P.plate).toLowerCase();
+    return '<div class="card pcard'+cls+'" data-s="'+esc(srch)+'">'+
+      (fl?'<div class="fbadge">'+(fl.block?'🚫 חסום מהרשמה · ':'')+(fl.n?'⚠️ הבריז '+(fl.n>1?fl.n+' פעמים':'פעם אחת'):'')+(fl.note?' · '+esc(fl.note):'')+'</div>':'')+
+      '<h3>'+esc(P.name)+(P.orig?' <small class="m">('+esc(P.orig)+')</small>':'')+'</h3>'+
+      (P.phone?'<a class="mvph" href="'+waLink(P.phone)+'" target="_blank" rel="noopener">💬 '+esc(P.phone)+'</a>':'')+
+      '<p class="m">'+esc([P.veh,P.plate?'רישוי '+P.plate:'',P.email].filter(Boolean).join(' · '))+'</p>'+
+      '<p class="m ptrips">'+P.trips.length+(P.trips.length===1?' טיול':' טיולים')+': '+P.trips.map(function(t){return '<span'+(t.off?' class="poff"':'')+'>'+esc(String(t.trip).split(' · ')[0].replace(/^אנשי השטח\s*/,''))+' '+esc((String(t.trip).split(' · ')[1]||'').trim())+(t.off?' (בוטל)':'')+'</span>'}).join(', ')+'</p>'+
+      '<div class="acts"><button class="b-g" data-pedit="'+esc(P.k)+'">✏️ עריכת פרטים</button><button class="'+(fl?'b-no':'b-g')+'" data-pflag="'+esc(P.k)+'">⚠️ '+(fl?'שינוי סימון':'סימון שהבריז')+'</button></div></div>'}).join('');
+}
+function personBy(k){return people().filter(function(P){return P.k===k})[0]}
+function editSheet(P){
+  var w=document.createElement('div'); w.className='sheetbg';
+  w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="עריכת פרטים"><h2>עריכת פרטים</h2><p class="m">'+esc(P.email||'')+'</p>'+
+    '<label class="pf">שם<input id="pe_name" value="'+esc(P.name)+'"></label><label class="pf">טלפון<input id="pe_phone" inputmode="tel" dir="ltr" value="'+esc(P.phone)+'"></label>'+
+    '<label class="pf">יצרן<input id="pe_make" value="'+esc(P.make||'')+'"></label><label class="pf">דגם<input id="pe_model" value="'+esc(P.model||'')+'"></label>'+
+    '<label class="pf">מספר רישוי<input id="pe_plate" dir="ltr" value="'+esc(P.plate||'')+'"></label>'+
+    '<p class="m">השם מתעדכן בכל לוח הניהול (השם המקורי נשמר בתקנון). הטלפון, הכלי ומספר הרישוי מתעדכנים בגיליון, בכל ההרשמות שלו ובתקנון.</p>'+
+    '<div class="acts"><button class="b-ok" id="pego">שמירה</button><button class="b-g" id="pecl">חזרה</button></div></div>';
+  document.body.appendChild(w); history.pushState({sheet:1},'');
+  function close(){if(history.state&&history.state.sheet)history.back();else w.remove()} w.onclick=function(e){if(e.target===w)close()}; w.querySelector('#pecl').onclick=close;
+  function v(id){return w.querySelector('#'+id).value.trim()}
+  w.querySelector('#pego').onclick=function(){var b=this;b.disabled=true;var jobs=[];
+    var nm=v('pe_name');if(nm&&nm!==P.name){var m={};m[String(P.email||P.phone||P.orig||P.name).toLowerCase()]=nm;jobs.push(saveNames(m))}
+    var ch={phone:v('pe_phone'),make:v('pe_make'),model:v('pe_model'),plate:v('pe_plate')};
+    if(ch.phone!==(P.phone||'')||ch.make!==(P.make||'')||ch.model!==(P.model||'')||ch.plate!==(P.plate||''))
+      jobs.push(post({action:'adminPerson',idToken:AUTH.get().t,email:P.email,oldPhone:P.phone,phone:ch.phone,make:ch.make,model:ch.model,plate:ch.plate}));
+    if(!jobs.length){close();return}
+    Promise.all(jobs).then(function(){close();toast('✓ הפרטים עודכנו');load()}).catch(function(e){b.disabled=false;toast('לא הצלחנו לשמור ('+(e&&e.message||'')+'). אם השרת התעדכן עכשיו, נסה שוב בעוד כמה דקות')})};
 }
 function regBy(t){return D.regList.filter(function(r){return String(r.t)===String(t)})[0]}
 function waText(r,why){var first=(r.name||'').split(' ')[0];
@@ -310,6 +355,10 @@ function wire(){
   if($('copyBotKey'))$('copyBotKey').onclick=function(){var t=AUTH.get()&&AUTH.get().t;if(!t){toast('צריך להתחבר מחדש');return}navigator.clipboard.writeText(t).then(function(){toast('✓ המפתח הועתק. הדבק אותו בקישור המאובטח של צוצי')}).catch(function(){prompt('העתק את המפתח:',t)})};
   if($('seenAll'))$('seenAll').onclick=function(){markSeen('regs');markSeen('users');PREV.regs=SEEN.regs;PREV.users=SEEN.users;draw();toast('✓ סומן כנקרא')};
   [].forEach.call(app.querySelectorAll('[data-flag]'),function(b){b.onclick=function(){flagSheet(regBy(b.dataset.flag))}});
+  [].forEach.call(app.querySelectorAll('[data-pedit]'),function(b){b.onclick=function(){var P=personBy(b.dataset.pedit);if(P)editSheet(P)}});
+  [].forEach.call(app.querySelectorAll('[data-pflag]'),function(b){b.onclick=function(){var P=personBy(b.dataset.pflag);if(P)flagSheet({email:P.email,phone:P.phone,name:P.name})}});
+  [].forEach.call(app.querySelectorAll('[data-pf]'),function(b){b.onclick=function(){PF=b.dataset.pf;draw()}});
+  if($('pplQ'))$('pplQ').oninput=function(){PQ=this.value;var q=PQ.trim().toLowerCase();[].forEach.call(app.querySelectorAll('.pcard'),function(c){c.hidden=q&&c.dataset.s.indexOf(q)<0})};
   [].forEach.call(app.querySelectorAll('[data-uflag]'),function(b){b.onclick=function(){var u=D.userList[+b.dataset.uflag];flagSheet({email:u.email,name:u.name})}});
   [].forEach.call(app.querySelectorAll('[data-dup]'),function(b){b.onclick=function(){
     if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='למחוק? לחצו שוב';return}
@@ -359,7 +408,7 @@ function saveNames(map){return post({action:'adminNames',idToken:AUTH.get().t,ma
     (D.regList||[]).forEach(function(r){ap(r,[r.email,r.phone,r.orig||r.name])});(D.userList||[]).forEach(function(u){ap(u,[u.email,u.orig||u.name])})}
   return j.names})}
 function saveTrip(date,info){return post({action:'adminTrip',idToken:AUTH.get().t,date:date,info:info}).then(function(j){if(D)D.tripInfo=j.info;return j.info})}
-var TABS=['home','pending','ads','regs','users','prices','meal','tcard','settle'];
+var TABS=['home','pending','ads','regs','users','prices','meal','tcard','settle','people'];
 function go(t){if(t===TAB)return;TAB=t;history.pushState({tab:t},'','#'+t);if(D)draw();window.scrollTo(0,0)}
 (function(){var h=location.hash.slice(1);if(TABS.indexOf(h)>=0)TAB=h;history.replaceState({tab:TAB},'',TAB==='home'?location.pathname:'#'+TAB)})();
 window.addEventListener('popstate',function(e){

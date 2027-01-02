@@ -7,7 +7,7 @@ var TO = 'shetachpeople@gmail.com';
 // כתובת הפריסה הנוכחית, נקבעת אוטומטית (משמשת לכפתורי האישור במייל)
 var EXEC = (function () { try { return ScriptApp.getService().getUrl(); } catch (e) { return ''; } })() ||
   'https://script.google.com/macros/s/AKfycbzNcqeK4F5dBzrlxob9coQaGiE4Ac9bsMq9M2d0bl1pTDBPDb-iSyz6UNFonVtOekpqHQ/exec';
-var VERSION = 'site-35';
+var VERSION = 'site-36';
 // מזהה הכניסה עם Google (Client ID). ריק = כניסה עם גוגל כבויה
 var CLIENT_ID = '120010681947-64m25tubblcmr7kc3g5kbtbmiq8r2spl.apps.googleusercontent.com';
 var SITE = 'https://anshei-hashetach.onrender.com/market.html';
@@ -57,6 +57,7 @@ function doPost(e) {
       case 'adminMeal': return json(adminMeal(d));
       case 'adminTrip': return json(adminTrip(d));
       case 'adminNames': return json(adminNames(d));
+      case 'adminPerson': return json(adminPerson(d));
       case 'adminFlag': return json(adminFlag(d));
       case 'approve': case 'reject': return json(adminAct(d.action, d.id, d.k));
     }
@@ -123,6 +124,7 @@ function register(d) {
   // טיול נפתח להרשמה רק כשהמנהל פותח אותו (סימון "פתוח: <טיול>"), כמו באתר
   var ct = closedTrips(), hasMarks = ct.some(function (x) { return String(x).indexOf('פתוח: ') === 0; });
   if (hasMarks && ct.indexOf('פתוח: ' + f.trip) < 0) throw new Error('ההרשמה לטיול הזה עוד לא נפתחה');
+  var bl = findFlag(email, f.phone); if (bl && bl.block) throw new Error('ההרשמה לטיולים לא זמינה עבורך כרגע. לפרטים אפשר לפנות למארגן.');
   // הרשמה אחת לכל משתמש לכל טיול: נעילה מונעת כפילות גם בלחיצה כפולה
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -408,13 +410,14 @@ function myRegs(d) {
 // לשונית "סימונים": מייל, טלפון, שם, הברזות, הערה, עודכן
 function flagSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('סימונים');
-  if (!sh) { sh = ss.insertSheet('סימונים'); sh.appendRow(['מייל', 'טלפון', 'שם', 'הברזות', 'הערה', 'עודכן']); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet('סימונים'); sh.appendRow(['מייל', 'טלפון', 'שם', 'הברזות', 'הערה', 'עודכן', 'חסום']); sh.setFrozenRows(1); }
+  else if (String(sh.getRange(1, 7).getValue()) !== 'חסום') sh.getRange(1, 7).setValue('חסום');
   return sh;
 }
 function digits(p) { p = String(p || '').replace(/\D/g, ''); return p.slice(-9); }
 function flagList() {
-  return flagSheet().getDataRange().getValues().slice(1).filter(function (r) { return Number(r[3]) > 0; }).map(function (r) {
-    return { email: String(r[0] || '').toLowerCase(), phone: digits(r[1]), name: String(r[2] || ''), n: Number(r[3]) || 0, note: String(r[4] || '') };
+  return flagSheet().getDataRange().getValues().slice(1).filter(function (r) { return Number(r[3]) > 0 || r[6] === 'כן'; }).map(function (r) {
+    return { email: String(r[0] || '').toLowerCase(), phone: digits(r[1]), name: String(r[2] || ''), n: Number(r[3]) || 0, note: String(r[4] || ''), block: r[6] === 'כן' };
   });
 }
 function findFlag(email, phone) {
@@ -429,9 +432,32 @@ function adminFlag(d) {
   for (var r = 1; r < v.length; r++) {
     if ((email && String(v[r][0]).toLowerCase() === email) || (ph && digits(v[r][1]) === ph)) { row = r + 1; break; }
   }
-  var vals = [email, ph ? "'0" + ph : '', "'" + clean(d.name, 80), n, "'" + clean(d.note, 300), new Date()];
-  if (row) sh.getRange(row, 1, 1, 6).setValues([vals]); else sh.appendRow(vals);
+  var vals = [email, ph ? "'0" + ph : '', "'" + clean(d.name, 80), n, "'" + clean(d.note, 300), new Date(), d.block ? 'כן' : ''];
+  if (row) sh.getRange(row, 1, 1, 7).setValues([vals]); else sh.appendRow(vals);
   return { ok: true, flags: flagList() };
+}
+
+/* ---------- עריכת פרטי נרשם (טלפון, יצרן, דגם, מספר רישוי) בכל ההרשמות שלו ובתקנון ---------- */
+function adminPerson(d) {
+  if (verifyUser(d.idToken) !== TO) throw new Error('למנהל בלבד');
+  var email = clean(d.email, 120).toLowerCase(), oldPh = digits(d.oldPhone);
+  if (!email && !oldPh) throw new Error('חסר מייל או טלפון');
+  var ph = clean(d.phone, 30), make = clean(d.make, 60), model = clean(d.model, 60), plate = clean(d.plate, 20), veh = (make + ' ' + model).trim();
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), rs = ss.getSheets()[0], v = rs.getDataRange().getValues(), n = 0;
+  for (var r = 0; r < v.length; r++) {
+    if (!(v[r][0] instanceof Date)) continue;
+    var hit = email ? String(v[r][6]).toLowerCase() === email : digits(v[r][3]) === oldPh; if (!hit) continue;
+    if (ph) rs.getRange(r + 1, 4).setValue("'" + ph);
+    if (veh) { var pax = String(v[r][4]).match(/ · \d+ מגיעים$/); rs.getRange(r + 1, 5).setValue("'" + veh + (pax ? pax[0] : '')); rs.getRange(r + 1, 10, 1, 2).setValues([["'" + make, "'" + model]]); }
+    if (plate) rs.getRange(r + 1, 6).setValue("'" + plate);
+    n++;
+  }
+  if (email) { var ts = termsSheet(), tv = ts.getDataRange().getValues();
+    for (var t = 1; t < tv.length; t++) { if (String(tv[t][1]).toLowerCase() !== email) continue;
+      if (ph) ts.getRange(t + 1, 4).setValue("'" + ph);
+      if (make || model) ts.getRange(t + 1, 5, 1, 2).setValues([["'" + make, "'" + model]]);
+      if (plate) ts.getRange(t + 1, 7).setValue("'" + plate); } }
+  return { ok: true, rows: n };
 }
 
 /* ---------- מחירי מוצרים (מתעדכנים מלוח הניהול) ---------- */
@@ -686,8 +712,8 @@ function adminData(d) {
   });
   var regs = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0].getDataRange().getValues()
     .filter(function (r) { return r[0] instanceof Date; })
-    .map(function (r) { var it = regItem(r); it.date = Utilities.formatDate(r[0], 'Asia/Jerusalem', 'dd.MM.yy HH:mm'); it.name = String(r[2] || ''); it.phone = String(r[3] || '').replace(/[^\d+]/g, ''); it.vehicle = String(r[4] || ''); it.plate = String(r[5] || ''); it.email = String(r[6] || ''); it.pax = Number(r[8]) || 0; return it; })
-    .sort(function (a, b) { return b.t - a.t; }).slice(0, 100);
+    .map(function (r) { var it = regItem(r); it.date = Utilities.formatDate(r[0], 'Asia/Jerusalem', 'dd.MM.yy HH:mm'); it.name = String(r[2] || ''); it.phone = String(r[3] || '').replace(/[^\d+]/g, ''); it.vehicle = String(r[4] || ''); it.plate = String(r[5] || ''); it.email = String(r[6] || ''); it.pax = Number(r[8]) || 0; it.make = String(r[9] || ''); it.model = String(r[10] || ''); return it; })
+    .sort(function (a, b) { return b.t - a.t; }).slice(0, 600);
   var u = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('משתמשים'), users = [];
   if (u) users = u.getDataRange().getValues().slice(1).map(function (r) {
     var f = function (x) { return x instanceof Date ? Utilities.formatDate(x, 'Asia/Jerusalem', 'dd.MM.yy') : String(x || ''); };
